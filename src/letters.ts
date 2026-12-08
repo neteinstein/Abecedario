@@ -1,8 +1,10 @@
 /**
- * O abecedário português (26 letras, com K, W e Y desde o Acordo Ortográfico de 1990),
- * o nome de cada letra em português de Portugal, uma palavra de exemplo e as formas
- * como o reconhecedor de voz costuma escrever o que a criança disse.
+ * O abecedário (26 letras; em português com K, W e Y desde o Acordo Ortográfico de 1990),
+ * o nome de cada letra em português de Portugal, inglês e francês, uma palavra de exemplo
+ * e as formas como o reconhecedor de voz costuma escrever o que a criança disse.
  */
+
+export type Lang = 'pt' | 'en' | 'fr';
 
 export interface Letter {
   /** A letra em maiúscula. */
@@ -16,7 +18,7 @@ export interface Letter {
   heard: string[];
 }
 
-export const LETTERS: Letter[] = [
+const PT: Letter[] = [
   { char: 'A', name: 'á', word: 'Abelha', emoji: '🐝', heard: ['a', 'ah', 'ha', 'aa'] },
   { char: 'B', name: 'bê', word: 'Bola', emoji: '⚽', heard: ['b', 'be', 'bem', 'bebe', 'beh'] },
   { char: 'C', name: 'cê', word: 'Cão', emoji: '🐶', heard: ['c', 'ce', 'se', 'sei', 'seh', 'cee'] },
@@ -45,16 +47,84 @@ export const LETTERS: Letter[] = [
   { char: 'Z', name: 'zê', word: 'Zebra', emoji: '🦓', heard: ['z', 'ze', 'zei', 'zeh', 'zed'] },
 ];
 
+const EN: Letter[] = [
+  { char: 'A', name: 'A', word: 'Apple', emoji: '🍎', heard: ['a', 'ay', 'hey', 'eh', 'aye aye'] },
+  { char: 'B', name: 'B', word: 'Ball', emoji: '⚽', heard: ['b', 'be', 'bee', 'bea'] },
+  { char: 'C', name: 'C', word: 'Cat', emoji: '🐱', heard: ['c', 'see', 'sea', 'si', 'cee'] },
+  { char: 'D', name: 'D', word: 'Dog', emoji: '🐶', heard: ['d', 'dee', 'di'] },
+  { char: 'E', name: 'E', word: 'Elephant', emoji: '🐘', heard: ['e', 'ee', 'ea'] },
+  { char: 'F', name: 'F', word: 'Fish', emoji: '🐟', heard: ['f', 'ef', 'eff', 'efe'] },
+  { char: 'G', name: 'G', word: 'Giraffe', emoji: '🦒', heard: ['g', 'gee', 'ji', 'jee'] },
+  { char: 'H', name: 'H', word: 'House', emoji: '🏠', heard: ['h', 'aitch', 'age', 'haitch', 'eight'] },
+  { char: 'I', name: 'I', word: 'Ice cream', emoji: '🍦', heard: ['i', 'eye', 'aye', 'ai'] },
+  { char: 'J', name: 'J', word: 'Juice', emoji: '🧃', heard: ['j', 'jay', 'jey'] },
+  { char: 'K', name: 'K', word: 'Kite', emoji: '🪁', heard: ['k', 'kay', 'okay', 'ok', 'kei'] },
+  { char: 'L', name: 'L', word: 'Lion', emoji: '🦁', heard: ['l', 'el', 'elle', 'ell', 'hell'] },
+  { char: 'M', name: 'M', word: 'Moon', emoji: '🌙', heard: ['m', 'em', 'emm', 'um'] },
+  { char: 'N', name: 'N', word: 'Nest', emoji: '🪺', heard: ['n', 'en', 'enn'] },
+  { char: 'O', name: 'O', word: 'Orange', emoji: '🍊', heard: ['o', 'oh', 'owe', 'ow'] },
+  { char: 'P', name: 'P', word: 'Penguin', emoji: '🐧', heard: ['p', 'pee', 'pea', 'pe'] },
+  { char: 'Q', name: 'Q', word: 'Queen', emoji: '👑', heard: ['q', 'queue', 'cue', 'kew', 'kyu'] },
+  { char: 'R', name: 'R', word: 'Rabbit', emoji: '🐰', heard: ['r', 'are', 'ar', 'our'] },
+  { char: 'S', name: 'S', word: 'Sun', emoji: '☀️', heard: ['s', 'ess', 'es', 'as'] },
+  { char: 'T', name: 'T', word: 'Tiger', emoji: '🐯', heard: ['t', 'tea', 'tee', 'ti'] },
+  { char: 'U', name: 'U', word: 'Umbrella', emoji: '☂️', heard: ['u', 'you', 'yu', 'ewe'] },
+  { char: 'V', name: 'V', word: 'Violin', emoji: '🎻', heard: ['v', 'vee', 've', 'vi'] },
+  { char: 'W', name: 'W', word: 'Whale', emoji: '🐳', heard: ['w', 'double u', 'double you', 'dubya', 'double'] },
+  { char: 'X', name: 'X', word: 'Xylophone', emoji: '🎶', heard: ['x', 'ex', 'ecks', 'eggs'] },
+  { char: 'Y', name: 'Y', word: 'Yo-yo', emoji: '🪀', heard: ['y', 'why', 'wye', 'wai'] },
+  { char: 'Z', name: 'Z', word: 'Zebra', emoji: '🦓', heard: ['z', 'zed', 'zee', 'zad'] },
+];
+
+const FR: Letter[] = [
+  { char: 'A', name: 'a', word: 'Abeille', emoji: '🐝', heard: ['a', 'ah', 'ha'] },
+  { char: 'B', name: 'bé', word: 'Ballon', emoji: '🎈', heard: ['b', 'be', 'bebe', 'bey'] },
+  { char: 'C', name: 'cé', word: 'Chat', emoji: '🐱', heard: ['c', 'ce', 'se', 'ces', 'c est', 'ses'] },
+  { char: 'D', name: 'dé', word: 'Dauphin', emoji: '🐬', heard: ['d', 'de', 'des', 'dey'] },
+  { char: 'E', name: 'e', word: 'Éléphant', emoji: '🐘', heard: ['e', 'euh', 'eux', 'oeuf'] },
+  { char: 'F', name: 'effe', word: 'Fraise', emoji: '🍓', heard: ['f', 'effe', 'ef', 'eff'] },
+  { char: 'G', name: 'gé', word: 'Girafe', emoji: '🦒', heard: ['g', 'ge', 'j ai', 'jai', 'geai'] },
+  { char: 'H', name: 'ache', word: 'Hibou', emoji: '🦉', heard: ['h', 'ache', 'hache', 'hash', 'ash'] },
+  { char: 'I', name: 'i', word: 'Île', emoji: '🏝️', heard: ['i', 'y a', 'hi', 'ii'] },
+  { char: 'J', name: 'ji', word: 'Jus', emoji: '🧃', heard: ['j', 'ji', 'gi', 'gy', 'jee'] },
+  { char: 'K', name: 'ka', word: 'Koala', emoji: '🐨', heard: ['k', 'ka', 'ca', 'cas', 'kas'] },
+  { char: 'L', name: 'elle', word: 'Lion', emoji: '🦁', heard: ['l', 'elle', 'el', 'aile', 'ailes', 'elles'] },
+  { char: 'M', name: 'emme', word: 'Maison', emoji: '🏠', heard: ['m', 'emme', 'aime', 'em', 'hem'] },
+  { char: 'N', name: 'enne', word: 'Nuage', emoji: '☁️', heard: ['n', 'enne', 'haine', 'en', 'aine'] },
+  { char: 'O', name: 'o', word: 'Oiseau', emoji: '🐦', heard: ['o', 'oh', 'eau', 'au', 'ho'] },
+  { char: 'P', name: 'pé', word: 'Poisson', emoji: '🐟', heard: ['p', 'pe', 'pai', 'paix', 'pet'] },
+  { char: 'Q', name: 'ku', word: 'Quille', emoji: '🎳', heard: ['q', 'ku', 'qu', 'cu', 'queue'] },
+  { char: 'R', name: 'erre', word: 'Robot', emoji: '🤖', heard: ['r', 'erre', 'air', 'ere', 'aire', 'hair'] },
+  { char: 'S', name: 'esse', word: 'Soleil', emoji: '☀️', heard: ['s', 'esse', 'es', 'est', 'ess'] },
+  { char: 'T', name: 'té', word: 'Tortue', emoji: '🐢', heard: ['t', 'te', 'the', 'tes', 'tet'] },
+  { char: 'U', name: 'u', word: 'Usine', emoji: '🏭', heard: ['u', 'hu', 'hue', 'eu'] },
+  { char: 'V', name: 'vé', word: 'Vache', emoji: '🐮', heard: ['v', 've', 'vais', 'vay'] },
+  { char: 'W', name: 'double vé', word: 'Wagon', emoji: '🚃', heard: ['w', 'double ve', 'double v', 'doubleve', 'double'] },
+  { char: 'X', name: 'ixe', word: 'Xylophone', emoji: '🎶', heard: ['x', 'ixe', 'ix', 'ics', 'iks'] },
+  { char: 'Y', name: 'i grec', word: 'Yaourt', emoji: '🥛', heard: ['y', 'i grec', 'igrec', 'y grec', 'grec'] },
+  { char: 'Z', name: 'zède', word: 'Zèbre', emoji: '🦓', heard: ['z', 'zede', 'zed', 'zaid', 'zedd'] },
+];
+
+export const ALPHABETS: Record<Lang, Letter[]> = { pt: PT, en: EN, fr: FR };
+
+/** O abecedário da língua em uso (muda com `setAlphabet`). */
+export let LETTERS: Letter[] = PT;
+
+export function setAlphabet(lang: Lang): void {
+  LETTERS = ALPHABETS[lang];
+}
+
 export const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
 
 export const byChar = (c: string): Letter => LETTERS.find((l) => l.char === c.toUpperCase())!;
 
 /** Conjuntos de letras para escolher no menu (para os mais pequenos começarem só pelas vogais). */
+const AZ = PT.map((l) => l.char);
 export const LETTER_SETS = [
-  { id: 'vogais', emoji: '🐣', label: 'Vogais', hint: 'A E I O U', chars: LETTERS.filter((l) => VOWELS.has(l.char)).map((l) => l.char) },
-  { id: 'a-m', emoji: '🙂', label: 'A até M', hint: 'A B C … M', chars: LETTERS.slice(0, 13).map((l) => l.char) },
-  { id: 'n-z', emoji: '😎', label: 'N até Z', hint: 'N O P … Z', chars: LETTERS.slice(13).map((l) => l.char) },
-  { id: 'todas', emoji: '🔥', label: 'Todas', hint: 'A até Z', chars: LETTERS.map((l) => l.char) },
+  { id: 'vowels', emoji: '🐣', hint: 'A E I O U', chars: AZ.filter((c) => VOWELS.has(c)) },
+  { id: 'a-m', emoji: '🙂', hint: 'A B C … M', chars: AZ.slice(0, 13) },
+  { id: 'n-z', emoji: '😎', hint: 'N O P … Z', chars: AZ.slice(13) },
+  { id: 'all', emoji: '🔥', hint: 'A – Z', chars: AZ },
 ] as const;
 
 /** Minúsculas, sem acentos nem pontuação, espaços simples. */

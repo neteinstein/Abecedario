@@ -3,6 +3,7 @@ import { sfx } from '../audio';
 import { speak } from '../speech';
 import { h, pulse } from './dom';
 import { ICONS } from './icons';
+import { t } from '../i18n';
 
 const TILE_COLORS = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7', '#ec4899'];
 
@@ -12,12 +13,12 @@ export class ExploreScreen {
 
   constructor(onBack: () => void) {
     this.el = h('div', { class: 'screen explore' });
-    const back = h('button', { class: 'round-btn', html: ICONS.chevL, attrs: { 'aria-label': 'Voltar' } });
+    const back = h('button', { class: 'round-btn', html: ICONS.chevL, attrs: { 'aria-label': t.menu } });
     back.addEventListener('click', () => {
       sfx.tap();
       onBack();
     });
-    const song = h('button', { class: 'chip', html: '<span class="chip-emoji">🎶</span><span>Dizer todas</span>' });
+    const song = h('button', { class: 'chip', html: `<span class="chip-emoji">🎶</span><span>${t.sayAll}</span>` });
     const grid = h('div', { class: 'explore-grid' });
     const cards = LETTERS.map((l, i) => {
       const b = h('button', { class: `explore-card ${VOWELS.has(l.char) ? 'vowel' : ''}` },
@@ -29,7 +30,7 @@ export class ExploreScreen {
       b.addEventListener('click', () => {
         sfx.tap();
         pulse(b, 'bounce', 600);
-        void speak(`${l.name}. ${l.name}, de ${l.word}.`);
+        void speak(`${l.name}. ${t.asIn(l.name, l.word)}.`);
       });
       grid.append(b);
       return b;
@@ -39,6 +40,7 @@ export class ExploreScreen {
     song.addEventListener('click', async () => {
       const token = ++running;
       sfx.tap();
+      sfx.abc();
       for (let i = 0; i < LETTERS.length; i++) {
         if (token !== running || !this.el.isConnected) return;
         cards[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -48,8 +50,8 @@ export class ExploreScreen {
     });
 
     this.el.append(
-      h('div', { class: 'topbar explore-bar' }, back, h('h2', { text: 'O abecedário' }), song),
-      h('p', { class: 'explore-tip', text: 'Toca numa letra para a ouvir. As vogais têm uma estrela ⭐' }),
+      h('div', { class: 'topbar explore-bar' }, back, h('h2', { text: t.alphabet }), song),
+      h('p', { class: 'explore-tip', text: t.exploreTip }),
       grid,
     );
   }

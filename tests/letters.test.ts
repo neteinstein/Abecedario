@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LETTERS, LETTER_SETS, judgeSpeech, lettersIn, makeOptions, makeRounds, normalize } from '../src/letters';
+import { ALPHABETS, LETTERS, LETTER_SETS, judgeSpeech, lettersIn, makeOptions, makeRounds, normalize, setAlphabet, type Lang } from '../src/letters';
 
 describe('abecedário', () => {
   it('tem as 26 letras por ordem', () => {
@@ -10,22 +10,52 @@ describe('abecedário', () => {
     for (const l of LETTERS) if (l.char !== 'Y') expect(normalize(l.word)[0]).toBe(l.char.toLowerCase());
   });
 
-  it('nenhuma forma ouvida pertence a duas letras', () => {
-    const seen = new Map<string, string>();
-    for (const l of LETTERS)
-      for (const h of l.heard) {
-        expect(seen.get(h), `"${h}" em ${l.char} e ${seen.get(h)}`).toBeUndefined();
-        seen.set(h, l.char);
-        expect(normalize(h)).toBe(h);
-      }
-  });
+  for (const lang of ['pt', 'en', 'fr'] as Lang[]) {
+    describe(lang, () => {
+      const letters = ALPHABETS[lang];
+      it('tem as 26 letras por ordem', () => {
+        expect(letters.map((l) => l.char).join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+      });
 
-  it('o próprio nome de cada letra é reconhecido', () => {
-    for (const l of LETTERS) {
-      expect(judgeSpeech([l.name], l.char)).toEqual({ kind: 'correct' });
-      expect(judgeSpeech([l.char], l.char)).toEqual({ kind: 'correct' });
-      expect(judgeSpeech([l.char.toLowerCase() + '.'], l.char)).toEqual({ kind: 'correct' });
-    }
+      it('nenhuma forma ouvida pertence a duas letras', () => {
+        const seen = new Map<string, string>();
+        for (const l of letters)
+          for (const h of l.heard) {
+            expect(seen.get(h), `"${h}" em ${l.char} e ${seen.get(h)}`).toBeUndefined();
+            seen.set(h, l.char);
+            expect(normalize(h)).toBe(h);
+          }
+      });
+
+      it('o próprio nome de cada letra é reconhecido', () => {
+        setAlphabet(lang);
+        try {
+          for (const l of letters) {
+            expect(judgeSpeech([l.name], l.char), `${lang} ${l.name}`).toEqual({ kind: 'correct' });
+            expect(judgeSpeech([l.char], l.char)).toEqual({ kind: 'correct' });
+            expect(judgeSpeech([l.char.toLowerCase() + '.'], l.char)).toEqual({ kind: 'correct' });
+          }
+        } finally {
+          setAlphabet('pt');
+        }
+      });
+
+      it('cada palavra de exemplo começa pela sua letra', () => {
+        for (const l of letters) if (!(lang === 'pt' && l.char === 'Y')) expect(normalize(l.word)[0]).toBe(l.char.toLowerCase());
+      });
+    });
+  }
+
+  it('reconhece em inglês e francês', () => {
+    setAlphabet('en');
+    expect(judgeSpeech(['bee'], 'B').kind).toBe('correct');
+    expect(judgeSpeech(['double you'], 'W').kind).toBe('correct');
+    expect(judgeSpeech(['why'], 'Y').kind).toBe('correct');
+    setAlphabet('fr');
+    expect(judgeSpeech(['bé'], 'B').kind).toBe('correct');
+    expect(judgeSpeech(['i grec'], 'Y').kind).toBe('correct');
+    expect(judgeSpeech(['zède'], 'Z').kind).toBe('correct');
+    setAlphabet('pt');
   });
 });
 

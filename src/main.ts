@@ -6,10 +6,12 @@ import './styles.css';
 import { Fx } from './fx';
 import { loadSettings } from './settings';
 import { setSoundEnabled } from './audio';
-import { setVoiceEnabled, stopListening, stopSpeaking } from './speech';
+import { setSpeechLang, setVoiceEnabled, speak, stopListening, stopSpeaking } from './speech';
+import { setLang, speechLang, t } from './i18n';
 import { MenuScreen } from './ui/menu';
 import { GameScreen } from './ui/game';
 import { ExploreScreen } from './ui/explore';
+import { HistoryScreen } from './ui/history';
 
 interface Screen {
   el: HTMLElement;
@@ -21,6 +23,13 @@ const app = document.getElementById('app')!;
 const settings = loadSettings();
 setSoundEnabled(settings.sound);
 setVoiceEnabled(settings.voice);
+
+function applyLang(): void {
+  setLang(settings.lang);
+  setSpeechLang(speechLang());
+  document.title = 'Abecedário';
+}
+applyLang();
 
 const fx = new Fx();
 document.body.append(fx.canvas);
@@ -38,7 +47,16 @@ function show(next: Screen): void {
 }
 
 function menu(): void {
-  show(new MenuScreen(settings, { onPlay: play, onExplore: explore }));
+  show(new MenuScreen(settings, {
+    onPlay: play,
+    onExplore: explore,
+    onHistory: () => show(new HistoryScreen(menu)),
+    onLang: () => {
+      applyLang();
+      menu();
+      void speak(t.hello);
+    },
+  }));
 }
 
 function play(): void {

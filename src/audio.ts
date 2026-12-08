@@ -78,6 +78,23 @@ export const sfx = {
     tone({ freq: NOTE(base + 7), dur: 0.18, vol: 0.28, delay: 0.07 });
     if (streak >= 3) tone({ type: 'sine', freq: NOTE(base + 12), dur: 0.22, vol: 0.18, delay: 0.14 });
   },
+  /** Festa de acerto: arpejo a subir com brilhos (mais alto com a série). */
+  yay(streak = 0) {
+    const base = 3 + Math.min(streak, 8);
+    [0, 4, 7, 12].forEach((st, i) => tone({ type: 'triangle', freq: NOTE(base + st), dur: 0.14, vol: 0.24, delay: i * 0.06 }));
+    for (let i = 0; i < 5; i++) tone({ type: 'sine', freq: NOTE(base + 24 + ((i * 5) % 12)), dur: 0.08, vol: 0.07, delay: 0.25 + i * 0.05 });
+    if (streak >= 3) tone({ type: 'square', freq: NOTE(base + 19), to: NOTE(base + 24), dur: 0.25, vol: 0.06, delay: 0.3 });
+  },
+  /** Erro: trombone triste "uá-uá". */
+  sad() {
+    [0, -1, -2].forEach((st, i) => tone({ type: 'sawtooth', freq: NOTE(-14 + st), to: NOTE(-15 + st), dur: 0.22, vol: 0.1, delay: i * 0.2, attack: 0.03 }));
+    tone({ type: 'sawtooth', freq: NOTE(-17), to: NOTE(-20), dur: 0.5, vol: 0.1, delay: 0.6, attack: 0.03 });
+  },
+  /** "Boing" quando se toca numa letra errada. */
+  boing() {
+    tone({ type: 'sine', freq: 180, to: 520, dur: 0.12, vol: 0.2 });
+    tone({ type: 'sine', freq: 520, to: 140, dur: 0.22, vol: 0.18, delay: 0.1 });
+  },
   wrong() {
     tone({ type: 'sawtooth', freq: 220, to: 110, dur: 0.28, vol: 0.18 });
     tone({ type: 'square', freq: 160, to: 90, dur: 0.24, vol: 0.08, delay: 0.04 });

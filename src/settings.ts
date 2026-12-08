@@ -1,6 +1,6 @@
 import { AVATAR_COUNT } from './avatar';
 import { COLORS } from './colors';
-import { LETTER_SETS, type LetterCase } from './letters';
+import { LETTER_SETS, type Lang, type LetterCase } from './letters';
 
 export type Mode = 'dizer' | 'ouvir';
 
@@ -10,6 +10,7 @@ export interface PlayerSetup {
 }
 
 export interface Settings {
+  lang: Lang;
   mode: Mode;
   players: 1 | 2;
   letterSet: number;
@@ -20,7 +21,7 @@ export interface Settings {
   setups: [PlayerSetup, PlayerSetup];
 }
 
-export const ROUND_CHOICES = [5, 10, 15, 20];
+export const ROUND_CHOICES = [10, 20, 30];
 export const CASES: { id: LetterCase; label: string }[] = [
   { id: 'upper', label: 'ABC' },
   { id: 'lower', label: 'abc' },
@@ -31,6 +32,8 @@ const KEY = 'abecedario.settings.v1';
 
 export function defaultSettings(): Settings {
   return {
+    // Português é a língua principal; inglês e francês escolhem-se no menu.
+    lang: 'pt',
     mode: 'ouvir',
     players: 1,
     letterSet: LETTER_SETS.length - 1,
@@ -53,6 +56,7 @@ export function parseSettings(raw: string | null): Settings {
   if (!raw) return s;
   try {
     const o = JSON.parse(raw) as Partial<Settings>;
+    if (o.lang === 'pt' || o.lang === 'en' || o.lang === 'fr') s.lang = o.lang;
     if (o.mode === 'dizer' || o.mode === 'ouvir') s.mode = o.mode;
     if (o.players === 1 || o.players === 2) s.players = o.players;
     if (inRange(o.letterSet, LETTER_SETS.length)) s.letterSet = o.letterSet;

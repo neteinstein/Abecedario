@@ -77,17 +77,21 @@ export class GameScreen {
   private heard?: HTMLElement;
   private micBtn?: HTMLButtonElement;
   private manualRow?: HTMLElement;
-  // modo "ouvir" sozinho
+  // modo "ouvir" (fora da corrida)
   private soloGrid?: HTMLElement;
+  private readonly pickBox = h('div', { class: 'pick-box' });
+  private readonly sayBox = h('div', { class: 'say-box' });
+  private replayBtn!: HTMLButtonElement;
 
   constructor(
     private readonly s: Settings,
     private readonly fx: Fx,
     private readonly cb: GameCallbacks,
   ) {
+    // A pares: "ouve e escolhe" é uma corrida; "diz a letra" e "os dois" jogam-se à vez.
     this.race = s.mode === 'ouvir' && s.players === 2;
-    this.turns = s.mode === 'dizer' && s.players === 2;
-    this.manual = s.mode === 'dizer' && !canListen();
+    this.turns = s.mode !== 'ouvir' && s.players === 2;
+    this.manual = !canListen();
     this.pool = LETTER_SETS[s.letterSet].chars;
     this.rounds = makeRounds(this.pool, this.turns ? s.rounds * 2 : s.rounds);
 
@@ -101,7 +105,8 @@ export class GameScreen {
     this.progressText = h('div', { class: 'progress-text' });
     const replay = h('button', { class: 'round-btn replay', html: ICONS.soundOn, attrs: { 'aria-label': t.listenAgain } });
     replay.addEventListener('click', () => this.replay());
-    replay.hidden = s.mode !== 'ouvir';
+    replay.hidden = s.mode === 'dizer';
+    this.replayBtn = replay;
     const bar = h('div', { class: 'topbar' },
       home,
       h('div', { class: 'progress' }, this.progressFill, this.progressText),
@@ -118,8 +123,10 @@ export class GameScreen {
     } else {
       const board = h('div', { class: 'scoreboard' }, ...this.players.map((p) => p.badge));
       this.el.append(bar, board, this.stage);
-      if (s.mode === 'dizer') this.buildSayStage();
-      else this.buildPickStage();
+      this.turnBanner = h('div', { class: 'turn-banner' });
+      this.stage.append(this.turnBanner, this.pickBox, this.sayBox);
+      if (s.mode !== 'dizer') this.buildPickStage();
+      if (s.mode !== 'ouvir') this.buildSayStage();
     }
     this.el.append(this.reveal, this.overlay);
   }
@@ -152,17 +159,16 @@ export class GameScreen {
   }
 
   private buildPickStage(): void {
-    const p = this.players[0];
+    // Uma só grelha, partilhada à vez pelos jogadores (fora da corrida).
     this.soloGrid = h('div', { class: 'grid' });
-    p.grid = this.soloGrid;
+    for (const p of this.players) p.grid = this.soloGrid;
     const ear = h('button', { class: 'listen-btn', html: `<span class="big-emoji">🔊</span><span>${t.listenAgain}</span>` });
     ear.addEventListener('click', () => this.replay());
-    applyColorVars(this.stage, p.color);
-    this.stage.append(h('div', { class: 'prompt' }, ear), this.soloGrid);
+    applyColorVars(this.stage, this.players[0].color);
+    this.pickBox.append(h('div', { class: 'prompt' }, ear), this.soloGrid);
   }
 
   private buildSayStage(): void {
-    this.turnBanner = h('div', { class: 'turn-banner' });
     this.letterCard = h('div', { class: 'letter-card' });
     this.letterName = h('div', { class: 'letter-name' });
     this.feedback = h('div', { class: 'feedback' });
@@ -196,8 +202,7 @@ export class GameScreen {
     });
     this.manualRow = h('div', { class: 'manual-row' }, ok, no);
 
-    this.stage.append(
-      this.turnBanner,
+    this.sayBox.append(
       h('div', { class: 'letter-wrap' }, this.letterCard, this.letterName),
       this.feedback,
       this.heard,
@@ -222,6 +227,7 @@ export class GameScreen {
       const first = this.pool.slice(0, 5).map((c) => byChar(c).name).join(', ');
       await speak(`${first}!`, 1);
       if (this.s.mode === 'ouvir') await speak(t.introPick);
+      else if (this.s.mode === 'ambos') await speak(t.introBoth);
       else await speak(this.manual ? t.introSay : t.introSayMic);
     }
     if (!this.ended) this.nextRound();
@@ -257,8 +263,38 @@ export class GameScreen {
     this.unknowns = 0;
     this.locked.clear();
     this.updateProgress();
-    if (this.s.mode === 'ouvir') this.startPickRound();
+    if (this.kind() === 'ouvir') void this.startPickRound();
     else void this.startSayRound();
+  }
+
+  /**
+   * O tipo desta ronda. Em "os dois" alterna-se; a pares, cada jogador faz os dois tipos
+   * (o jogador 1 ouve, o 2 ouve, o 1 diz, o 2 diz…).
+   */
+  private kind(): 'ouvir' | 'dizer' {
+    if (this.s.mode !== 'ambos') return this.s.mode;
+    const step = this.turns ? Math.floor(this.i / 2) : this.i;
+    return step % 2 === 0 ? 'ouvir' : 'dizer';
+  }
+
+  /** Mostra a parte do ecrã deste tipo de ronda e de quem é a vez. */
+  private async beginTurn(): Promise<void> {
+    const kind = this.kind();
+    this.pickBox.hidden = kind !== 'ouvir';
+    this.sayBox.hidden = kind !== 'dizer';
+    this.replayBtn.hidden = kind !== 'ouvir';
+    const p = this.current();
+    for (const q of this.players) {
+      q.badge.classList.toggle('active', q === p);
+      q.avatar.setMood('idle');
+    }
+    applyColorVars(this.stage, p.color);
+    if (!this.turns) return;
+    this.turnBanner!.textContent = t.turnOf(p.idx + 1);
+    applyColorVars(this.turnBanner!, p.color);
+    pulse(this.turnBanner!, 'pop', 400);
+    p.avatar.react('happy', 'jump');
+    await speak(t.turnOfSpoken(p.idx + 1));
   }
 
   private current(): Player {
@@ -283,12 +319,20 @@ export class GameScreen {
 
   // ------------------------------------------------------------------ 👂 ouve e escolhe
 
-  private startPickRound(): void {
+  private async startPickRound(): Promise<void> {
+    const token = this.roundToken;
     const tricky = this.i >= 3 && this.pool.length > 5;
     const options = makeOptions(this.target, this.pool, 6, tricky);
-    for (const p of this.players) {
-      this.renderTiles(p, this.race ? shuffle(options) : options);
-      p.avatar.setMood('idle');
+    if (this.race) {
+      for (const p of this.players) {
+        this.renderTiles(p, shuffle(options));
+        p.avatar.setMood('idle');
+      }
+    } else {
+      this.soloGrid!.replaceChildren();
+      await this.beginTurn();
+      if (token !== this.roundToken || this.ended) return;
+      this.renderTiles(this.current(), options);
     }
     this.prompt();
   }
@@ -301,7 +345,7 @@ export class GameScreen {
   private replay(): void {
     if (this.resolved || this.paused) return;
     sfx.tap();
-    if (this.s.mode === 'ouvir') void speak(t.theLetter(byChar(this.target).name), 0.8);
+    if (this.kind() === 'ouvir') void speak(t.theLetter(byChar(this.target).name), 0.8);
   }
 
   private renderTiles(p: Player, letters: string[]): void {
@@ -375,13 +419,7 @@ export class GameScreen {
   // ------------------------------------------------------------------ 🗣️ diz a letra
 
   private async startSayRound(): Promise<void> {
-    const p = this.current();
     const token = this.roundToken;
-    for (const q of this.players) {
-      q.badge.classList.toggle('active', q === p);
-      q.avatar.setMood('idle');
-    }
-    applyColorVars(this.stage, p.color);
     const card = this.letterCard!;
     card.textContent = display(this.target, this.s.letterCase);
     card.classList.remove('flip-in');
@@ -394,13 +432,11 @@ export class GameScreen {
     this.manualRow!.classList.toggle('big', this.manual);
     this.setMic(this.manual ? 'off' : 'idle');
 
-    if (this.turns) {
-      this.turnBanner!.textContent = t.turnOf(p.idx + 1);
-      applyColorVars(this.turnBanner!, p.color);
-      pulse(this.turnBanner!, 'pop', 400);
-      p.avatar.react('happy', 'jump');
-      await speak(t.turnOfSpoken(p.idx + 1));
-    } else await sleep(400);
+    if (this.turns) await this.beginTurn();
+    else {
+      await this.beginTurn();
+      await sleep(400);
+    }
     if (token === this.roundToken && !this.manual && !this.paused) void this.startListening();
   }
 
@@ -642,7 +678,7 @@ export class GameScreen {
       this.paused = false;
       sfx.tap();
       if (this.resolved) return;
-      if (this.s.mode === 'ouvir') this.prompt();
+      if (this.kind() === 'ouvir') this.prompt();
       else if (!this.manual) void this.startListening();
     });
     quit.addEventListener('click', () => {

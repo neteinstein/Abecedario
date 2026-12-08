@@ -800,7 +800,7 @@ a {
   transition: background 0.2s, opacity 0.2s;
 }
 
-.mode-ouvir .tile:active {
+.tile:active {
   transform: translateY(5px);
   box-shadow: 0 2px 0 var(--cl);
 }
@@ -1869,4 +1869,30 @@ a {
 
 .history .letter-chips {
   justify-content: flex-start;
+}
+
+/* ================================================================= MODO "OS DOIS" */
+
+.modes .mode-card.mode-ambos {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 10px;
+  text-align: left;
+}
+
+.mode-ambos .mode-text {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.pick-box,
+.say-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vh, 18px);
 }

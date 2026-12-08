@@ -2,7 +2,8 @@ import { AVATAR_COUNT } from './avatar';
 import { COLORS } from './colors';
 import { LETTER_SETS, type Lang, type LetterCase } from './letters';
 
-export type Mode = 'dizer' | 'ouvir';
+/** 'ambos': cada ronda é umas vezes "ouve e escolhe", outras "diz a letra". */
+export type Mode = 'ambos' | 'ouvir' | 'dizer';
 
 export interface PlayerSetup {
   avatar: number;
@@ -34,7 +35,7 @@ export function defaultSettings(): Settings {
   return {
     // Português é a língua principal; inglês e francês escolhem-se no menu.
     lang: 'pt',
-    mode: 'ouvir',
+    mode: 'ambos',
     players: 1,
     letterSet: LETTER_SETS.length - 1,
     letterCase: 'upper',
@@ -57,7 +58,7 @@ export function parseSettings(raw: string | null): Settings {
   try {
     const o = JSON.parse(raw) as Partial<Settings>;
     if (o.lang === 'pt' || o.lang === 'en' || o.lang === 'fr') s.lang = o.lang;
-    if (o.mode === 'dizer' || o.mode === 'ouvir') s.mode = o.mode;
+    if (o.mode === 'dizer' || o.mode === 'ouvir' || o.mode === 'ambos') s.mode = o.mode;
     if (o.players === 1 || o.players === 2) s.players = o.players;
     if (inRange(o.letterSet, LETTER_SETS.length)) s.letterSet = o.letterSet;
     if (CASES.some((c) => c.id === o.letterCase)) s.letterCase = o.letterCase!;

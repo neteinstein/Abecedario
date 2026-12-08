@@ -8,6 +8,7 @@ Jogo para aprender o **abecedário em português de Portugal**, colorido e com a
 
 | Modo | Como funciona |
 |---|---|
+| 🔀 **Os dois** (por omissão) | Mistura os dois modos abaixo, alternando ronda a ronda. A pares joga-se à vez e cada um faz os dois tipos. |
 | 👂 **Ouve e escolhe** | O jogo diz o nome de uma letra (“onde está o bê?”) e a criança toca na certa entre **6**. A pares é uma **corrida**: cada um na sua ponta do telemóvel, ganha quem tocar primeiro. |
 | 🗣️ **Diz a letra** | Aparece uma letra e a criança diz o nome dela ao microfone (“bê”, “efe”, “agá”…). 3 tentativas, 💡 ajuda e ⏭️ saltar. A pares joga-se **à vez**. Se não houver microfone, um adulto confirma com “Disse bem!”. |
 | 📖 **Explorar** | As 26 letras com uma palavra de exemplo (B de Bola ⚽). Toca para ouvir. |

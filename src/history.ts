@@ -45,7 +45,7 @@ export function parseHistory(raw: string | null): Session[] {
       .filter((s): s is Session => !!s && typeof s.at === 'number' && Array.isArray(s.players))
       .map((s) => ({
         at: s.at,
-        mode: s.mode === 'dizer' ? 'dizer' : 'ouvir',
+        mode: s.mode === 'dizer' || s.mode === 'ambos' ? s.mode : 'ouvir',
         lang: s.lang === 'en' || s.lang === 'fr' ? s.lang : 'pt',
         letterSet: typeof s.letterSet === 'number' ? s.letterSet : 0,
         players: s.players.map((p) => ({

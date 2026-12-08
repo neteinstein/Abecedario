@@ -24,6 +24,7 @@ interface SetupUi {
 }
 
 const modes = (): { id: Mode; emoji: string; title: string; text: string }[] => [
+  { id: 'ambos', emoji: '🔀', title: t.modeBothTitle, text: t.modeBothText },
   { id: 'ouvir', emoji: '👂', title: t.modePickTitle, text: t.modePickText },
   { id: 'dizer', emoji: '🗣️', title: t.modeSayTitle, text: t.modeSayText },
 ];
@@ -66,7 +67,7 @@ export class MenuScreen {
 
     // ---- modo
     this.modeBtns = this.modes.map((m) => {
-      const b = h('button', { class: 'mode-card' },
+      const b = h('button', { class: `mode-card mode-${m.id}` },
         h('span', { class: 'mode-emoji', text: m.emoji }),
         h('span', { class: 'mode-title', text: m.title }),
         h('span', { class: 'mode-text', text: m.text }),
@@ -288,7 +289,7 @@ export class MenuScreen {
     this.setBtns.forEach((b, i) => b.classList.toggle('selected', i === s.letterSet));
     this.caseBtns.forEach((b, i) => b.classList.toggle('selected', CASES[i].id === s.letterCase));
     this.roundBtns.forEach((b, i) => b.classList.toggle('selected', ROUND_CHOICES[i] === s.rounds));
-    this.roundsLabel.textContent = s.players === 2 && s.mode === 'dizer' ? t.howManyEach : t.howMany;
+    this.roundsLabel.textContent = s.players === 2 && s.mode !== 'ouvir' ? t.howManyEach : t.howMany;
 
     this.setups.forEach((u, i) => {
       const setup = s.setups[i];
@@ -304,9 +305,9 @@ export class MenuScreen {
     this.el.classList.toggle('pairs', s.players === 2);
 
     let note = '';
-    if (s.mode === 'dizer') {
+    if (s.mode !== 'ouvir') {
       if (!canListen()) note = t.noteNoMic;
-      else if (s.players === 2) note = t.noteSayPairs;
+      else if (s.players === 2) note = s.mode === 'ambos' ? t.noteBothPairs : t.noteSayPairs;
       else note = t.noteMic;
     } else if (s.players === 2) note = t.notePickPairs;
     this.micNote.textContent = note;

@@ -18,6 +18,10 @@ const pt = {
   modePickText: 'O jogo diz uma letra: toca na certa entre 6.',
   modeSayTitle: 'Diz a letra',
   modeSayText: 'Aparece uma letra: diz o nome dela em voz alta.',
+  modeBothTitle: 'Os dois',
+  modeBothText: 'Mistura: umas vezes ouves e escolhes, outras vezes dizes a letra.',
+  noteBothPairs: 'A pares jogam à vez: cada um ora ouve e escolhe, ora diz a letra.',
+  introBoth: 'Às vezes ouves e escolhes, às vezes dizes a letra. Vamos!',
   whoPlays: 'Quem joga?',
   solo: 'Sozinho',
   pairs: 'A pares',
@@ -44,6 +48,7 @@ const pt = {
   helpTitle: 'Como jogar',
   help: [
     'Escolhe o teu <b>avatar</b> (toca nele para mudar) e a tua <b>cor</b>.',
+    '<b>🔀 Os dois</b> (escolhido por omissão) mistura os dois modos.',
     '<b>👂 Ouve e escolhe</b>: o jogo diz o nome de uma letra e tu tocas na certa entre <b>6</b>. Toca em 🔊 para ouvir outra vez.',
     '<b>🗣️ Diz a letra</b>: aparece uma letra e tu dizes o nome dela ao microfone (por exemplo <b>“bê”</b> ou <b>“efe”</b>). Tens 3 tentativas; 💡 diz-te a resposta.',
     'Cada letra certa vale <b>10 pontos</b>, e 3 certas seguidas dão <b>bónus</b> 🔥.',
@@ -122,7 +127,7 @@ const pt = {
   confirmClear: 'Apagar todas as partidas deste dispositivo?',
   yes: 'Sim',
   no: 'Não',
-  modeShort: { ouvir: '👂 Ouve e escolhe', dizer: '🗣️ Diz a letra' },
+  modeShort: { ambos: '🔀 Os dois', ouvir: '👂 Ouve e escolhe', dizer: '🗣️ Diz a letra' },
   dateLocale: 'pt-PT',
 };
 
@@ -136,6 +141,10 @@ const en: Strings = {
   modePickText: 'The game says a letter: tap the right one out of 6.',
   modeSayTitle: 'Say the letter',
   modeSayText: 'A letter appears: say its name out loud.',
+  modeBothTitle: 'Both',
+  modeBothText: 'A mix: sometimes you listen and pick, sometimes you say the letter.',
+  noteBothPairs: 'In pairs you take turns: each of you will listen and pick, then say the letter.',
+  introBoth: 'Sometimes you listen and pick, sometimes you say the letter. Let’s go!',
   whoPlays: 'Who is playing?',
   solo: 'On my own',
   pairs: 'In pairs',
@@ -162,6 +171,7 @@ const en: Strings = {
   helpTitle: 'How to play',
   help: [
     'Pick your <b>avatar</b> (tap it to change) and your <b>colour</b>.',
+    '<b>🔀 Both</b> (the default) mixes the two modes.',
     '<b>👂 Listen and pick</b>: the game says a letter and you tap the right one out of <b>6</b>. Tap 🔊 to hear it again.',
     '<b>🗣️ Say the letter</b>: a letter appears and you say its name into the microphone (like <b>“bee”</b> or <b>“ef”</b>). You get 3 tries; 💡 tells you the answer.',
     'Each right letter is worth <b>10 points</b>, and 3 in a row give a <b>bonus</b> 🔥.',
@@ -235,7 +245,7 @@ const en: Strings = {
   confirmClear: 'Delete every game saved on this device?',
   yes: 'Yes',
   no: 'No',
-  modeShort: { ouvir: '👂 Listen and pick', dizer: '🗣️ Say the letter' },
+  modeShort: { ambos: '🔀 Both', ouvir: '👂 Listen and pick', dizer: '🗣️ Say the letter' },
   dateLocale: 'en-GB',
 };
 
@@ -247,6 +257,10 @@ const fr: Strings = {
   modePickText: 'Le jeu dit une lettre : touche la bonne parmi 6.',
   modeSayTitle: 'Dis la lettre',
   modeSayText: 'Une lettre apparaît : dis son nom à voix haute.',
+  modeBothTitle: 'Les deux',
+  modeBothText: 'Un mélange : parfois tu écoutes et choisis, parfois tu dis la lettre.',
+  noteBothPairs: 'À deux, on joue chacun son tour : écouter et choisir, puis dire la lettre.',
+  introBoth: 'Parfois tu écoutes et choisis, parfois tu dis la lettre. C’est parti !',
   whoPlays: 'Qui joue ?',
   solo: 'Tout seul',
   pairs: 'À deux',
@@ -273,6 +287,7 @@ const fr: Strings = {
   helpTitle: 'Comment jouer',
   help: [
     'Choisis ton <b>avatar</b> (touche-le pour changer) et ta <b>couleur</b>.',
+    '<b>🔀 Les deux</b> (par défaut) mélange les deux modes.',
     '<b>👂 Écoute et choisis</b> : le jeu dit une lettre et tu touches la bonne parmi <b>6</b>. Touche 🔊 pour réécouter.',
     '<b>🗣️ Dis la lettre</b> : une lettre apparaît et tu dis son nom au micro (par exemple <b>« bé »</b> ou <b>« effe »</b>). Tu as 3 essais ; 💡 te donne la réponse.',
     'Chaque bonne lettre vaut <b>10 points</b>, et 3 d’affilée donnent un <b>bonus</b> 🔥.',
@@ -346,7 +361,7 @@ const fr: Strings = {
   confirmClear: 'Effacer toutes les parties de cet appareil ?',
   yes: 'Oui',
   no: 'Non',
-  modeShort: { ouvir: '👂 Écoute et choisis', dizer: '🗣️ Dis la lettre' },
+  modeShort: { ambos: '🔀 Les deux', ouvir: '👂 Écoute et choisis', dizer: '🗣️ Dis la lettre' },
   dateLocale: 'fr-FR',
 };
 

@@ -201,7 +201,7 @@ export class MenuScreen {
       ),
       play,
       h('div', { class: 'menu-opts' }, explore, history, this.voiceBtn, this.soundBtn, helpBtn),
-      h('p', { class: 'credits', html: `${t.credits} · <a href="https://github.com/neteinstein/Abecedario" target="_blank" rel="noopener">${t.code}</a>` }),
+      h('p', { class: 'credits', html: `${t.credits} ${t.by} <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a>` }),
     );
     this.refresh();
   }

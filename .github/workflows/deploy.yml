@@ -28,6 +28,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Lido pelos badges do README (versão e data de publicação).
+      - name: Write version.json
+        run: |
+          node -e "const p=require('./package.json'); console.log(JSON.stringify({version: p.version, deployed: new Date().toISOString().slice(0, 10), commit: process.env.GITHUB_SHA.slice(0, 7)}))" > dist/version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

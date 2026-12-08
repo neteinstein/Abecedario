@@ -2,11 +2,14 @@ import { Avatar, AVATAR_NAMES } from '../avatar';
 import { COLORS, applyColorVars, type PlayerColor } from '../colors';
 import { LETTER_SETS, byChar, display, judgeSpeech, makeOptions, makeRounds, shuffle } from '../letters';
 import type { Settings, PlayerSetup } from '../settings';
+import { addSession, type LetterResult } from '../history';
+import { t } from '../i18n';
 import { sfx, vibrate } from '../audio';
 import { canListen, listen, speak, stopListening, stopSpeaking } from '../speech';
 import type { Fx } from '../fx';
 import { h, onPress, pulse } from './dom';
 import { ICONS } from './icons';
+import { letterChips } from './chips';
 
 export interface GameCallbacks {
   onHome(): void;
@@ -23,7 +26,8 @@ interface Player {
   bestStreak: number;
   right: number;
   played: number;
-  missed: Set<string>;
+  /** Cada letra que este jogador jogou: verde se acertou à primeira, vermelho se falhou. */
+  results: LetterResult[];
   badge: HTMLElement;
   scoreEl: HTMLElement;
   /** Modo corrida: a metade do ecrã deste jogador e as suas 6 letras. */
@@ -37,8 +41,7 @@ const POINTS = [10, 6, 3];
 const STREAK_BONUS = 5;
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
-
-const PRAISE = ['Muito bem!', 'Boa!', 'Fantástico!', 'Isso mesmo!', 'Excelente!', 'Que bom!'];
+const PARTY = ['🌟', '🎉', '⭐', '✨', '🥳'];
 
 export class GameScreen {
   readonly el: HTMLDivElement;
@@ -74,17 +77,21 @@ export class GameScreen {
   private heard?: HTMLElement;
   private micBtn?: HTMLButtonElement;
   private manualRow?: HTMLElement;
-  // modo "ouvir" sozinho
+  // modo "ouvir" (fora da corrida)
   private soloGrid?: HTMLElement;
+  private readonly pickBox = h('div', { class: 'pick-box' });
+  private readonly sayBox = h('div', { class: 'say-box' });
+  private replayBtn!: HTMLButtonElement;
 
   constructor(
     private readonly s: Settings,
     private readonly fx: Fx,
     private readonly cb: GameCallbacks,
   ) {
+    // A pares: "ouve e escolhe" é uma corrida; "diz a letra" e "os dois" jogam-se à vez.
     this.race = s.mode === 'ouvir' && s.players === 2;
-    this.turns = s.mode === 'dizer' && s.players === 2;
-    this.manual = s.mode === 'dizer' && !canListen();
+    this.turns = s.mode !== 'ouvir' && s.players === 2;
+    this.manual = !canListen();
     this.pool = LETTER_SETS[s.letterSet].chars;
     this.rounds = makeRounds(this.pool, this.turns ? s.rounds * 2 : s.rounds);
 
@@ -92,13 +99,14 @@ export class GameScreen {
     this.players = Array.from({ length: s.players }, (_, idx) => this.makePlayer(idx));
 
     // ---- barra de cima: sair, progresso, ouvir outra vez
-    const home = h('button', { class: 'round-btn', html: ICONS.home, attrs: { 'aria-label': 'Sair' } });
+    const home = h('button', { class: 'round-btn', html: ICONS.home, attrs: { 'aria-label': t.exit } });
     home.addEventListener('click', () => this.pause());
     this.progressFill = h('div', { class: 'progress-fill' });
     this.progressText = h('div', { class: 'progress-text' });
-    const replay = h('button', { class: 'round-btn replay', html: ICONS.soundOn, attrs: { 'aria-label': 'Ouvir outra vez' } });
+    const replay = h('button', { class: 'round-btn replay', html: ICONS.soundOn, attrs: { 'aria-label': t.listenAgain } });
     replay.addEventListener('click', () => this.replay());
-    replay.hidden = s.mode !== 'ouvir';
+    replay.hidden = s.mode === 'dizer';
+    this.replayBtn = replay;
     const bar = h('div', { class: 'topbar' },
       home,
       h('div', { class: 'progress' }, this.progressFill, this.progressText),
@@ -115,8 +123,10 @@ export class GameScreen {
     } else {
       const board = h('div', { class: 'scoreboard' }, ...this.players.map((p) => p.badge));
       this.el.append(bar, board, this.stage);
-      if (s.mode === 'dizer') this.buildSayStage();
-      else this.buildPickStage();
+      this.turnBanner = h('div', { class: 'turn-banner' });
+      this.stage.append(this.turnBanner, this.pickBox, this.sayBox);
+      if (s.mode !== 'dizer') this.buildPickStage();
+      if (s.mode !== 'ouvir') this.buildSayStage();
     }
     this.el.append(this.reveal, this.overlay);
   }
@@ -131,12 +141,12 @@ export class GameScreen {
     const badge = h('div', { class: `badge p${idx + 1}` },
       h('div', { class: 'badge-avatar' }, avatar.el),
       h('div', { class: 'badge-info' },
-        h('div', { class: 'badge-name', text: this.s.players === 2 ? `Jogador ${idx + 1}` : AVATAR_NAMES[setup.avatar] }),
+        h('div', { class: 'badge-name', text: this.s.players === 2 ? t.player(idx + 1) : AVATAR_NAMES[setup.avatar] }),
         scoreEl,
       ),
     );
     applyColorVars(badge, color);
-    return { idx, setup, color, avatar, score: 0, streak: 0, bestStreak: 0, right: 0, played: 0, missed: new Set(), badge, scoreEl, tiles: [] };
+    return { idx, setup, color, avatar, score: 0, streak: 0, bestStreak: 0, right: 0, played: 0, results: [], badge, scoreEl, tiles: [] };
   }
 
   private makeHalf(p: Player): HTMLElement {
@@ -149,53 +159,50 @@ export class GameScreen {
   }
 
   private buildPickStage(): void {
-    const p = this.players[0];
+    // Uma só grelha, partilhada à vez pelos jogadores (fora da corrida).
     this.soloGrid = h('div', { class: 'grid' });
-    p.grid = this.soloGrid;
-    const ear = h('button', { class: 'listen-btn', html: `<span class="big-emoji">🔊</span><span>Ouvir outra vez</span>` });
+    for (const p of this.players) p.grid = this.soloGrid;
+    const ear = h('button', { class: 'listen-btn', html: `<span class="big-emoji">🔊</span><span>${t.listenAgain}</span>` });
     ear.addEventListener('click', () => this.replay());
-    applyColorVars(this.stage, p.color);
-    this.stage.append(h('div', { class: 'prompt' }, ear), this.soloGrid);
+    applyColorVars(this.stage, this.players[0].color);
+    this.pickBox.append(h('div', { class: 'prompt' }, ear), this.soloGrid);
   }
 
   private buildSayStage(): void {
-    this.turnBanner = h('div', { class: 'turn-banner' });
     this.letterCard = h('div', { class: 'letter-card' });
     this.letterName = h('div', { class: 'letter-name' });
     this.feedback = h('div', { class: 'feedback' });
     this.heard = h('div', { class: 'heard' });
 
-    this.micBtn = h('button', { class: 'mic-btn', attrs: { 'aria-label': 'Falar' } });
+    this.micBtn = h('button', { class: 'mic-btn', attrs: { 'aria-label': t.tapAndSay } });
     this.micBtn.addEventListener('click', () => {
       if (this.listening) stopListening();
       else void this.startListening();
     });
 
-    const hint = h('button', { class: 'chip', html: '<span class="chip-emoji">💡</span><span>Ajuda</span>' });
+    const hint = h('button', { class: 'chip', html: `<span class="chip-emoji">💡</span><span>${t.hint}</span>` });
     hint.addEventListener('click', () => this.hint());
-    const skip = h('button', { class: 'chip', html: '<span class="chip-emoji">⏭️</span><span>Saltar</span>' });
+    const skip = h('button', { class: 'chip', html: `<span class="chip-emoji">⏭️</span><span>${t.skip}</span>` });
     skip.addEventListener('click', () => {
       if (this.resolved) return;
       sfx.tap();
       void this.revealSay();
     });
-    const ok = h('button', { class: 'judge judge-ok', html: '<span>✓</span> Disse bem!' });
+    const ok = h('button', { class: 'judge judge-ok', html: `<span>✓</span> ${t.saidRight}` });
     ok.addEventListener('click', () => {
       if (this.resolved) return;
       stopListening();
       void this.sayCorrect();
     });
-    const no = h('button', { class: 'judge judge-no', html: '<span>✗</span> Ainda não' });
+    const no = h('button', { class: 'judge judge-no', html: `<span>✗</span> ${t.notYet}` });
     no.addEventListener('click', () => {
       if (this.resolved) return;
       stopListening();
-      sfx.wrong();
       void this.revealSay();
     });
     this.manualRow = h('div', { class: 'manual-row' }, ok, no);
 
-    this.stage.append(
-      this.turnBanner,
+    this.sayBox.append(
       h('div', { class: 'letter-wrap' }, this.letterCard, this.letterName),
       this.feedback,
       this.heard,
@@ -219,20 +226,22 @@ export class GameScreen {
       sfx.abc(7);
       const first = this.pool.slice(0, 5).map((c) => byChar(c).name).join(', ');
       await speak(`${first}!`, 1);
-      if (this.s.mode === 'ouvir') await speak('Ouve com atenção e toca na letra certa!');
-      else await speak(this.manual ? 'Que letra é esta? Diz em voz alta!' : 'Que letra é esta? Diz em voz alta, para o microfone!');
+      if (this.s.mode === 'ouvir') await speak(t.introPick);
+      else if (this.s.mode === 'ambos') await speak(t.introBoth);
+      else await speak(this.manual ? t.introSay : t.introSayMic);
     }
     if (!this.ended) this.nextRound();
   }
 
   private async countdown(): Promise<void> {
     // Contagem com o abecedário: A, B, C… Já!
-    for (const n of ['A', 'B', 'C', 'Já!']) {
+    for (const n of ['A', 'B', 'C', t.go]) {
       if (this.ended) return;
       const c = h('div', { class: 'countdown', text: n });
       this.el.append(c);
-      if (n === 'Já!') sfx.go();
-      void speak(n === 'Já!' ? 'Já!' : byChar(n).name, 1.1);
+      if (n === t.go) sfx.go();
+      else sfx.count();
+      void speak(n === t.go ? t.go : byChar(n).name, 1.1);
       await sleep(800);
       c.remove();
     }
@@ -254,8 +263,38 @@ export class GameScreen {
     this.unknowns = 0;
     this.locked.clear();
     this.updateProgress();
-    if (this.s.mode === 'ouvir') this.startPickRound();
+    if (this.kind() === 'ouvir') void this.startPickRound();
     else void this.startSayRound();
+  }
+
+  /**
+   * O tipo desta ronda. Em "os dois" alterna-se; a pares, cada jogador faz os dois tipos
+   * (o jogador 1 ouve, o 2 ouve, o 1 diz, o 2 diz…).
+   */
+  private kind(): 'ouvir' | 'dizer' {
+    if (this.s.mode !== 'ambos') return this.s.mode;
+    const step = this.turns ? Math.floor(this.i / 2) : this.i;
+    return step % 2 === 0 ? 'ouvir' : 'dizer';
+  }
+
+  /** Mostra a parte do ecrã deste tipo de ronda e de quem é a vez. */
+  private async beginTurn(): Promise<void> {
+    const kind = this.kind();
+    this.pickBox.hidden = kind !== 'ouvir';
+    this.sayBox.hidden = kind !== 'dizer';
+    this.replayBtn.hidden = kind !== 'ouvir';
+    const p = this.current();
+    for (const q of this.players) {
+      q.badge.classList.toggle('active', q === p);
+      q.avatar.setMood('idle');
+    }
+    applyColorVars(this.stage, p.color);
+    if (!this.turns) return;
+    this.turnBanner!.textContent = t.turnOf(p.idx + 1);
+    applyColorVars(this.turnBanner!, p.color);
+    pulse(this.turnBanner!, 'pop', 400);
+    p.avatar.react('happy', 'jump');
+    await speak(t.turnOfSpoken(p.idx + 1));
   }
 
   private current(): Player {
@@ -280,25 +319,33 @@ export class GameScreen {
 
   // ------------------------------------------------------------------ 👂 ouve e escolhe
 
-  private startPickRound(): void {
+  private async startPickRound(): Promise<void> {
+    const token = this.roundToken;
     const tricky = this.i >= 3 && this.pool.length > 5;
     const options = makeOptions(this.target, this.pool, 6, tricky);
-    for (const p of this.players) {
-      this.renderTiles(p, this.race ? shuffle(options) : options);
-      p.avatar.setMood('idle');
+    if (this.race) {
+      for (const p of this.players) {
+        this.renderTiles(p, shuffle(options));
+        p.avatar.setMood('idle');
+      }
+    } else {
+      this.soloGrid!.replaceChildren();
+      await this.beginTurn();
+      if (token !== this.roundToken || this.ended) return;
+      this.renderTiles(this.current(), options);
     }
     this.prompt();
   }
 
   private prompt(): void {
     const n = byChar(this.target).name;
-    void speak(pick([`Onde está o ${n}?`, `Toca no ${n}!`, `Encontra o ${n}!`, `Qual é o ${n}?`]));
+    void speak(pick(t.prompts(n)));
   }
 
   private replay(): void {
     if (this.resolved || this.paused) return;
     sfx.tap();
-    if (this.s.mode === 'ouvir') void speak(`O ${byChar(this.target).name}.`, 0.8);
+    if (this.kind() === 'ouvir') void speak(t.theLetter(byChar(this.target).name), 0.8);
   }
 
   private renderTiles(p: Player, letters: string[]): void {
@@ -323,17 +370,16 @@ export class GameScreen {
       for (const q of this.players) if (q !== p) q.avatar.react('shock', null, 1200);
       const l = byChar(this.target);
       this.showReveal(p, pts);
-      void this.advance(speak(`${l.name}! ${pick(PRAISE)} ${l.name}, de ${l.word}.`), 1400);
+      void this.advance(speak(`${l.name}! ${pick(t.praise)} ${t.asIn(l.name, l.word)}.`), 1400);
       return;
     }
     // errou
     tile.classList.add('wrong');
     tile.disabled = true;
-    sfx.wrong();
-    vibrate(120);
-    p.avatar.react('sad', 'shake', 900);
+    this.failFx(p, tile);
     p.streak = 0;
-    p.missed.add(this.target);
+    // Uma letra conta como falhada logo ao primeiro erro (só uma vez por ronda).
+    if (this.race || this.mistakes === 0) p.results.push({ c: this.target, ok: false });
     const wrongName = byChar(c).name;
     const name = byChar(this.target).name;
     if (this.race) {
@@ -346,7 +392,8 @@ export class GameScreen {
         for (const q of this.players) q.played++;
         const l = byChar(this.target);
         this.showReveal(null, 0);
-        void this.advance(speak(`Era o ${l.name}, de ${l.word}.`), 1800);
+        sfx.sad();
+        void this.advance(speak(t.wasIt(l.name, l.word)), 1800);
       }
       return;
     }
@@ -357,9 +404,10 @@ export class GameScreen {
       this.markAnswer();
       const l = byChar(this.target);
       this.showReveal(null, 0);
-      void this.advance(speak(`É este! O ${l.name}, de ${l.word}.`), 1800);
+      sfx.sad();
+      void this.advance(speak(t.itsThis(l.name, l.word)), 1800);
     } else {
-      void speak(`Esse é o ${wrongName}. Procura o ${name}!`);
+      void speak(t.wrongPick(wrongName, name));
     }
   }
 
@@ -371,13 +419,7 @@ export class GameScreen {
   // ------------------------------------------------------------------ 🗣️ diz a letra
 
   private async startSayRound(): Promise<void> {
-    const p = this.current();
     const token = this.roundToken;
-    for (const q of this.players) {
-      q.badge.classList.toggle('active', q === p);
-      q.avatar.setMood('idle');
-    }
-    applyColorVars(this.stage, p.color);
     const card = this.letterCard!;
     card.textContent = display(this.target, this.s.letterCase);
     card.classList.remove('flip-in');
@@ -386,17 +428,15 @@ export class GameScreen {
     this.letterName!.textContent = '';
     this.letterName!.classList.remove('shown');
     this.heard!.textContent = '';
-    this.setFeedback(this.manual ? 'Diz a letra em voz alta. Um adulto confirma!' : 'Que letra é esta?');
+    this.setFeedback(this.manual ? t.sayOutLoudAdult : t.whatLetter);
     this.manualRow!.classList.toggle('big', this.manual);
     this.setMic(this.manual ? 'off' : 'idle');
 
-    if (this.turns) {
-      this.turnBanner!.textContent = `Vez do Jogador ${p.idx + 1}`;
-      applyColorVars(this.turnBanner!, p.color);
-      pulse(this.turnBanner!, 'pop', 400);
-      p.avatar.react('happy', 'jump');
-      await speak(`Vez do jogador ${p.idx + 1}!`);
-    } else await sleep(400);
+    if (this.turns) await this.beginTurn();
+    else {
+      await this.beginTurn();
+      await sleep(400);
+    }
     if (token === this.roundToken && !this.manual && !this.paused) void this.startListening();
   }
 
@@ -406,8 +446,8 @@ export class GameScreen {
     b.hidden = state === 'off';
     b.classList.toggle('listening', state === 'listening');
     b.innerHTML = state === 'listening'
-      ? '<span class="big-emoji">👂</span><span>A ouvir…</span>'
-      : '<span class="big-emoji">🎤</span><span>Toca e diz a letra</span>';
+      ? `<span class="big-emoji">👂</span><span>${t.listening}</span>`
+      : `<span class="big-emoji">🎤</span><span>${t.tapAndSay}</span>`;
   }
 
   private setFeedback(text: string, kind: '' | 'good' | 'bad' = ''): void {
@@ -435,11 +475,11 @@ export class GameScreen {
         this.manual = true;
         this.setMic('off');
         this.manualRow!.classList.add('big');
-        this.setFeedback('Sem acesso ao microfone: diz a letra e um adulto confirma.', 'bad');
+        this.setFeedback(t.noMicAccess, 'bad');
       } else if (res.reason === 'network') {
-        this.setFeedback('O microfone precisa de internet. Tenta outra vez, ou um adulto confirma.', 'bad');
+        this.setFeedback(t.micNeedsNet, 'bad');
       } else if (res.reason !== 'aborted') {
-        this.setFeedback('Toca no 🎤 e diz a letra!');
+        this.setFeedback(t.tapMic);
       }
       return;
     }
@@ -452,28 +492,27 @@ export class GameScreen {
     const p = this.current();
     if (verdict.kind === 'unknown') {
       this.unknowns++;
-      this.setFeedback('Não percebi… diz outra vez!', 'bad');
+      this.setFeedback(t.didntGet, 'bad');
       p.avatar.react('shock', null, 900);
       if (this.unknowns <= 2) {
-        await speak('Não percebi. Diz outra vez!');
+        await speak(t.didntGetSpoken);
         if (token === this.roundToken) void this.startListening();
-      } else this.setFeedback('Não percebi. Toca no 🎤 para tentar outra vez, ou pede ajuda 💡');
+      } else this.setFeedback(t.didntGetTap);
       return;
     }
     // disse outra letra
+    if (this.mistakes === 0 && !this.hintUsed) p.results.push({ c: this.target, ok: false });
     this.mistakes++;
     p.streak = 0;
-    sfx.wrong();
-    vibrate(120);
-    p.avatar.react('sad', 'shake', 900);
+    this.failFx(p, this.letterCard!);
     pulse(this.letterCard!, 'shake', 450);
     const heardName = byChar(verdict.heard).name;
     if (this.mistakes >= 3) {
       void this.revealSay();
       return;
     }
-    this.setFeedback(`Isso é o “${heardName}”. Tenta outra vez!`, 'bad');
-    await speak(`Hmm, isso é o ${heardName}. Tenta outra vez!`);
+    this.setFeedback(t.thatIs(heardName), 'bad');
+    await speak(t.thatIsSpoken(heardName));
     if (token === this.roundToken) void this.startListening();
   }
 
@@ -481,13 +520,14 @@ export class GameScreen {
     if (this.resolved || this.paused) return;
     sfx.tap();
     stopListening();
+    if (!this.hintUsed && this.mistakes === 0) this.current().results.push({ c: this.target, ok: false });
     this.hintUsed = true;
     const token = this.roundToken;
     const l = byChar(this.target);
     this.letterName!.textContent = l.name;
     this.letterName!.classList.add('shown');
-    this.setFeedback('Agora diz tu!');
-    void speak(`É o ${l.name}. Agora diz tu!`).then(() => {
+    this.setFeedback(t.nowYou);
+    void speak(t.hintSpoken(l.name)).then(() => {
       if (token === this.roundToken) void this.startListening();
     });
   }
@@ -504,9 +544,9 @@ export class GameScreen {
     this.letterName!.classList.add('shown');
     this.letterCard!.classList.add('good');
     window.setTimeout(() => this.letterCard?.classList.remove('good'), 900);
-    this.setFeedback(`${pick(PRAISE)} +${pts}`, 'good');
+    this.setFeedback(`${pick(t.praise)} +${pts}`, 'good');
     this.showReveal(p, pts);
-    await this.advance(speak(`${pick(PRAISE)} É o ${l.name}, de ${l.word}.`), 1400);
+    await this.advance(speak(`${pick(t.praise)} ${t.itIs(l.name, l.word)}`), 1400);
   }
 
   private async revealSay(): Promise<void> {
@@ -517,14 +557,16 @@ export class GameScreen {
     const p = this.current();
     p.played++;
     p.streak = 0;
-    p.missed.add(this.target);
-    p.avatar.react('sad', null, 1500);
+    if (this.mistakes === 0 && !this.hintUsed) p.results.push({ c: this.target, ok: false });
+    p.avatar.react('sad', 'shake', 1500);
+    sfx.sad();
+    this.flash('bad');
     const l = byChar(this.target);
     this.letterName!.textContent = l.name;
     this.letterName!.classList.add('shown');
-    this.setFeedback(`Esta é o “${l.name}”.`);
+    this.setFeedback(t.thisIs(l.name));
     this.showReveal(null, 0);
-    await this.advance(speak(`Esta letra é o ${l.name}, de ${l.word}. Vamos à próxima!`), 2000);
+    await this.advance(speak(t.thisIsSpoken(l.name, l.word)), 2000);
   }
 
   // ------------------------------------------------------------------ pontos e efeitos
@@ -533,11 +575,10 @@ export class GameScreen {
   private award(p: Player, mistakes: number, at: HTMLElement): number {
     p.played++;
     p.right++;
-    if (mistakes === 0) p.streak++;
-    else {
-      p.streak = 0;
-      p.missed.add(this.target);
-    }
+    if (mistakes === 0) {
+      p.streak++;
+      p.results.push({ c: this.target, ok: true });
+    } else p.streak = 0;
     p.bestStreak = Math.max(p.bestStreak, p.streak);
     let pts = POINTS[Math.min(mistakes, POINTS.length - 1)];
     const bonus = p.streak >= 3;
@@ -545,14 +586,48 @@ export class GameScreen {
     p.score += pts;
     p.scoreEl.textContent = String(p.score);
     pulse(p.scoreEl, 'pop', 350);
-    sfx.correct(p.streak);
+    sfx.yay(p.streak);
     vibrate(30);
     p.avatar.react('happy', p.streak >= 3 ? 'spin' : 'jump', 1100);
     const r = at.getBoundingClientRect();
-    this.fx.stars(r.left + r.width / 2, r.top + r.height / 2, bonus ? 12 : 8);
-    this.fx.splat(r.left + r.width / 2, r.top + r.height / 2, p.color.main, 10, 1.2);
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    this.fx.stars(x, y, bonus ? 14 : 10);
+    this.fx.splat(x, y, p.color.main, 12, 1.3);
+    this.fx.ring(x, y, '#86efac', Math.max(r.width, r.height));
+    this.fx.emojis(x, y, [...PARTY, byChar(this.target).emoji], bonus ? 14 : 9, bonus ? 1.2 : 1);
+    this.flash('good', p);
+    this.stamp('✓', 'good', p);
     this.floatText(p, `+${pts}${bonus ? ' 🔥' : ''}`);
     return pts;
+  }
+
+  /** Efeitos de erro: "boing", tremor, flash vermelho e um ✗ grande. */
+  private failFx(p: Player, at: HTMLElement): void {
+    sfx.boing();
+    sfx.wrong();
+    vibrate([60, 40, 90]);
+    p.avatar.react('sad', 'shake', 1000);
+    const r = at.getBoundingClientRect();
+    this.fx.splat(r.left + r.width / 2, r.top + r.height / 2, '#ef4444', 8, 0.9);
+    this.flash('bad', p);
+    this.stamp('✗', 'bad', p);
+    this.floatText(p, pick(t.oops));
+    pulse(this.race && p.half ? p.half : this.stage, 'quake', 450);
+  }
+
+  /** Clarão verde ou vermelho (só na metade do jogador, na corrida). */
+  private flash(kind: 'good' | 'bad', p?: Player): void {
+    const f = h('div', { class: `flash ${kind}` });
+    (this.race && p?.half ? p.half : this.el).append(f);
+    window.setTimeout(() => f.remove(), 600);
+  }
+
+  /** Carimbo ✓ / ✗ grande que aparece e desaparece. */
+  private stamp(text: string, kind: 'good' | 'bad', p?: Player): void {
+    const st = h('div', { class: `stamp ${kind}`, text });
+    (this.race && p?.half ? p.half : this.el).append(st);
+    window.setTimeout(() => st.remove(), 800);
   }
 
   private floatText(p: Player, text: string): void {
@@ -569,7 +644,7 @@ export class GameScreen {
         h('div', { class: 'reveal-letter', text: display(l.char, 'mixed') }),
         h('div', { class: 'reveal-emoji', text: l.emoji }),
         h('div', { class: 'reveal-word', html: `<b>${l.word[0]}</b>${l.word.slice(1)}` }),
-        winner && this.race ? h('div', { class: 'reveal-who', text: `Jogador ${winner.idx + 1} +${pts}` }) : null,
+        winner && this.race ? h('div', { class: 'reveal-who', text: `${t.player(winner.idx + 1)} +${pts}` }) : null,
       ),
     );
     if (winner) applyColorVars(this.reveal, winner.color);
@@ -589,12 +664,12 @@ export class GameScreen {
     this.paused = true;
     stopListening();
     stopSpeaking();
-    const resume = h('button', { class: 'btn btn-primary', html: `${ICONS.play}<span>Continuar</span>` });
-    const quit = h('button', { class: 'btn', html: `${ICONS.home}<span>Sair</span>` });
+    const resume = h('button', { class: 'btn btn-primary', html: `${ICONS.play}<span>${t.resume}</span>` });
+    const quit = h('button', { class: 'btn', html: `${ICONS.home}<span>${t.exit}</span>` });
     const card = h('div', { class: 'dialog' },
       h('div', { class: 'dialog-card' },
-        h('h2', { text: 'Pausa' }),
-        h('p', { text: 'Queres sair do jogo?' }),
+        h('h2', { text: t.pause }),
+        h('p', { text: t.wantToQuit }),
         h('div', { class: 'dialog-btns' }, resume, quit),
       ),
     );
@@ -603,7 +678,7 @@ export class GameScreen {
       this.paused = false;
       sfx.tap();
       if (this.resolved) return;
-      if (this.s.mode === 'ouvir') this.prompt();
+      if (this.kind() === 'ouvir') this.prompt();
       else if (!this.manual) void this.startListening();
     });
     quit.addEventListener('click', () => {
@@ -641,44 +716,40 @@ export class GameScreen {
     };
 
     let title: string;
-    if (ps.length === 1) title = ['Continua a treinar!', 'Boa!', 'Muito bem!', 'Fantástico!'][stars(ps[0])];
-    else if (tie) title = 'Empate! Os dois são campeões!';
-    else title = `Ganhou o Jogador ${winners[0].idx + 1}!`;
+    if (ps.length === 1) title = t.resultTitles[stars(ps[0])];
+    else if (tie) title = t.tie;
+    else title = t.winner(winners[0].idx + 1);
+
+    // Guarda a partida no histórico deste dispositivo.
+    addSession({
+      at: Date.now(),
+      mode: this.s.mode,
+      lang: this.s.lang,
+      letterSet: this.s.letterSet,
+      players: ps.map((p) => ({ avatar: p.setup.avatar, color: p.setup.color, score: p.score, letters: p.results })),
+    });
 
     const cards = ps.map((p) => {
       const av = new Avatar(p.setup.avatar);
       const won = ps.length === 1 ? stars(p) >= 2 : winners.includes(p);
       av.setMood(won ? 'win' : 'idle');
       const n = stars(p);
+      const ok = p.results.filter((r) => r.ok).length;
+      const miss = p.results.length - ok;
       const card = h('div', { class: `result-player ${won ? 'won' : ''}` },
         h('div', { class: 'result-avatar' }, av.el),
-        h('div', { class: 'result-name', text: ps.length === 2 ? `Jogador ${p.idx + 1}` : AVATAR_NAMES[p.setup.avatar] }),
-        h('div', { class: 'result-score', html: `<b>${p.score}</b> pontos` }),
-        h('div', { class: 'stars', text: '★'.repeat(n) + '☆'.repeat(3 - n), attrs: { 'aria-label': `${n} estrelas` } }),
-        h('div', { class: 'result-stats', text: `${p.right} certas${p.bestStreak >= 3 ? ` · 🔥 ${p.bestStreak} seguidas` : ''}` }),
+        h('div', { class: 'result-name', text: ps.length === 2 ? t.player(p.idx + 1) : AVATAR_NAMES[p.setup.avatar] }),
+        h('div', { class: 'result-score', html: `<b>${p.score}</b> ${t.points}` }),
+        h('div', { class: 'stars', text: '★'.repeat(n) + '☆'.repeat(3 - n), attrs: { 'aria-label': t.stars(n) } }),
+        h('div', { class: 'result-stats', html: `<span class="ok">✓ ${t.rightCount(ok)}</span> · <span class="miss">✗ ${t.wrongCount(miss)}</span>${p.bestStreak >= 3 ? ` · ${t.inARow(p.bestStreak)}` : ''}` }),
+        letterChips(p.results, this.s.letterCase, ps.length === 2),
       );
       applyColorVars(card, p.color);
       return card;
     });
 
-    const missed = [...new Set(ps.flatMap((p) => [...p.missed]))].sort();
-    const practice = missed.length
-      ? h('div', { class: 'practice' },
-          h('div', { class: 'row-label', text: 'Para treinar (toca para ouvir):' }),
-          h('div', { class: 'practice-letters' }, ...missed.map((c) => {
-            const l = byChar(c);
-            const b = h('button', { class: 'practice-letter', html: `<span>${display(c, this.s.letterCase)}</span><small>${l.emoji}</small>` });
-            b.addEventListener('click', () => {
-              pulse(b, 'pop', 300);
-              void speak(`${l.name}, de ${l.word}.`);
-            });
-            return b;
-          })),
-        )
-      : h('p', { class: 'perfect', text: 'Acertaste todas à primeira! 🌟' });
-
-    const again = h('button', { class: 'btn btn-primary', html: `${ICONS.again}<span>Jogar outra vez</span>` });
-    const home = h('button', { class: 'btn', html: `${ICONS.home}<span>Menu</span>` });
+    const again = h('button', { class: 'btn btn-primary', html: `${ICONS.again}<span>${t.playAgain}</span>` });
+    const home = h('button', { class: 'btn', html: `${ICONS.home}<span>${t.menu}</span>` });
     again.addEventListener('click', () => {
       sfx.tap();
       this.cb.onAgain();
@@ -692,7 +763,7 @@ export class GameScreen {
       h('div', { class: 'results-card' },
         h('h2', { class: 'results-title', text: title }),
         h('div', { class: 'result-players' }, ...cards),
-        practice,
+        h('p', { class: 'legend', text: t.lettersLegend }),
         h('div', { class: 'dialog-btns' }, again, home),
       ),
     );
@@ -701,7 +772,7 @@ export class GameScreen {
     this.fx.confetti(ps.flatMap((p) => [p.color.main, p.color.light]).concat('#facc15'), 3500);
     await sleep(3600);
     if (!this.el.isConnected) return;
-    void speak(ps.length === 1 ? `${title} Fizeste ${ps[0].score} pontos.` : title);
+    void speak(ps.length === 1 ? `${title} ${t.youScored(ps[0].score)}` : title);
   }
 
   destroy(): void {

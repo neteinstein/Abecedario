@@ -800,7 +800,7 @@ a {
   transition: background 0.2s, opacity 0.2s;
 }
 
-.mode-ouvir .tile:active {
+.tile:active {
   transform: translateY(5px);
   box-shadow: 0 2px 0 var(--cl);
 }
@@ -1552,4 +1552,347 @@ a {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* ================================================================= LÍNGUAS */
+
+.langs .seg {
+  font-size: 15px;
+  padding: 7px 13px;
+}
+
+.flag {
+  font-size: 18px;
+}
+
+/* ================================================================= ACERTOS E ERROS */
+
+.flash {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  animation: flash 0.6s ease-out forwards;
+}
+
+.flash.good {
+  background: radial-gradient(circle at 50% 50%, rgba(134, 239, 172, 0.55), rgba(34, 197, 94, 0.15) 60%, transparent 80%);
+}
+
+.flash.bad {
+  background: radial-gradient(circle at 50% 50%, transparent 30%, rgba(239, 68, 68, 0.5) 100%);
+}
+
+@keyframes flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.race .half {
+  position: relative;
+}
+
+.stamp {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  z-index: 13;
+  font-size: min(40vmin, 220px);
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  text-shadow: 0 8px 0 rgba(0, 0, 0, 0.3);
+  animation: stamp 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) forwards;
+}
+
+.stamp.good {
+  color: #4ade80;
+}
+
+.stamp.bad {
+  color: #f87171;
+}
+
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.4) rotate(-20deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -60%) scale(0.8);
+  }
+}
+
+.quake {
+  animation: quake 0.45s;
+}
+
+.race .half.p2.quake {
+  animation: quake-flipped 0.45s;
+}
+
+@keyframes quake {
+  15% { transform: translate(-10px, 4px) rotate(-1.5deg); }
+  30% { transform: translate(9px, -4px) rotate(1.5deg); }
+  45% { transform: translate(-7px, 2px); }
+  60% { transform: translate(6px, -2px); }
+  80% { transform: translate(-3px, 0); }
+}
+
+@keyframes quake-flipped {
+  0%, 100% { transform: rotate(180deg); }
+  15% { transform: rotate(180deg) translate(-10px, 4px) rotate(-1.5deg); }
+  30% { transform: rotate(180deg) translate(9px, -4px) rotate(1.5deg); }
+  45% { transform: rotate(180deg) translate(-7px, 2px); }
+  60% { transform: rotate(180deg) translate(6px, -2px); }
+}
+
+.float {
+  z-index: 14;
+}
+
+/* ================================================================= LETRAS CERTAS / FALHADAS */
+
+.letter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.letter-chip {
+  position: relative;
+  min-width: 42px;
+  height: 42px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  animation: chip-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  animation-delay: calc(var(--k) * 40ms);
+}
+
+.letter-chip.ok {
+  background: #22c55e;
+  box-shadow: 0 4px 0 #166534;
+}
+
+.letter-chip.miss {
+  background: #ef4444;
+  box-shadow: 0 4px 0 #991b1b;
+}
+
+.letter-chip::after {
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 11px;
+  line-height: 17px;
+  font-weight: 700;
+}
+
+.letter-chip.ok::after {
+  content: '✓';
+  color: #166534;
+}
+
+.letter-chip.miss::after {
+  content: '✗';
+  color: #991b1b;
+}
+
+.letter-chips.small {
+  gap: 5px;
+}
+
+.letter-chips.small .letter-chip {
+  min-width: 32px;
+  height: 32px;
+  font-size: 18px;
+  border-radius: 9px;
+}
+
+.letter-chips.small .letter-chip::after {
+  width: 14px;
+  height: 14px;
+  font-size: 9px;
+  line-height: 14px;
+}
+
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+.result-stats .ok,
+.hs-score .ok {
+  color: #86efac;
+  font-weight: 600;
+}
+
+.result-stats .miss,
+.hs-score .miss {
+  color: #fca5a5;
+  font-weight: 600;
+}
+
+.legend {
+  margin: 10px 0 0;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.btn-danger {
+  background: #ef4444;
+}
+
+/* ================================================================= HISTÓRICO */
+
+.round-spacer {
+  width: 44px;
+  flex: none;
+}
+
+.history-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 28px;
+}
+
+.history-body > * {
+  width: min(560px, 100%);
+}
+
+.history-empty {
+  text-align: center;
+  font-size: 18px;
+  opacity: 0.8;
+  margin-top: 40px;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.ov-letter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 10px;
+  background: hsl(var(--hue) 70% 45%);
+  box-shadow: 0 3px 0 hsl(var(--hue) 70% 28%);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.ov-letter small {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.ov-letter.unplayed {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+.hs-meta {
+  font-size: 13px;
+  opacity: 0.75;
+  text-align: center;
+}
+
+.hs-player {
+  padding: 6px 8px 8px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--cd), rgba(255, 255, 255, 0.04));
+}
+
+.hs-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hs-avatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.hs-name {
+  font-weight: 600;
+  color: var(--cl);
+}
+
+.hs-score {
+  margin-left: auto;
+  font-size: 14px;
+}
+
+.hs-score b {
+  font-size: 18px;
+}
+
+.history .letter-chips {
+  justify-content: flex-start;
+}
+
+/* ================================================================= MODO "OS DOIS" */
+
+.modes .mode-card.mode-ambos {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 10px;
+  text-align: left;
+}
+
+.mode-ambos .mode-text {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.pick-box,
+.say-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vh, 18px);
 }

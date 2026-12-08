@@ -4,7 +4,7 @@
  *  - ouvir: `SpeechRecognition` (no Chrome do Android usa o reconhecimento de voz do sistema).
  */
 
-const LANG = 'pt-PT';
+let LANG = 'pt-PT';
 
 // ------------------------------------------------------------------ falar
 
@@ -19,11 +19,21 @@ function pickVoice(): void {
   if (!voices.length) return;
   voicesReady = true;
   const norm = (l: string) => l.replace('_', '-').toLowerCase();
+  const full = LANG.toLowerCase();
+  const base = full.slice(0, 2);
   voice =
-    voices.find((v) => norm(v.lang) === 'pt-pt' && /google|natural|online/i.test(v.name)) ??
-    voices.find((v) => norm(v.lang) === 'pt-pt') ??
-    voices.find((v) => norm(v.lang).startsWith('pt')) ??
+    voices.find((v) => norm(v.lang) === full && /google|natural|online/i.test(v.name)) ??
+    voices.find((v) => norm(v.lang) === full) ??
+    voices.find((v) => norm(v.lang).startsWith(base)) ??
     null;
+}
+
+/** Muda a língua da voz e do microfone (ex.: "pt-PT", "en-GB", "fr-FR"). */
+export function setSpeechLang(bcp47: string): void {
+  LANG = bcp47;
+  voicesReady = false;
+  voice = null;
+  pickVoice();
 }
 
 if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -33,8 +43,8 @@ if (typeof window !== 'undefined' && window.speechSynthesis) {
 
 export const canSpeak = (): boolean => typeof window !== 'undefined' && !!window.speechSynthesis;
 
-/** Há uma voz portuguesa instalada? (Sem ela o browser lê com a voz por omissão.) */
-export const hasPortugueseVoice = (): boolean => {
+/** Há uma voz para a língua escolhida? (Sem ela o browser lê com a voz por omissão.) */
+export const hasVoiceForLang = (): boolean => {
   if (!voicesReady) pickVoice();
   return !!voice;
 };

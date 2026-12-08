@@ -11,7 +11,8 @@ interface Particle {
   max: number;
   size: number;
   color: string;
-  kind: 'dot' | 'ring' | 'confetti' | 'star';
+  kind: 'dot' | 'ring' | 'confetti' | 'star' | 'emoji';
+  text?: string;
   rot: number;
   vr: number;
   gravity: number;
@@ -82,6 +83,28 @@ export class Fx {
         kind: 'star',
         rot: Math.random() * 6, vr: 6,
         gravity: 120,
+      });
+    }
+  }
+
+  /** Explosão de emojis (🌟🎉…) a partir de um ponto. */
+  emojis(x: number, y: number, list: string[], count = 10, power = 1): void {
+    for (let i = 0; i < count; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.4;
+      const sp = (220 + Math.random() * 260) * power;
+      this.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0,
+        max: 1 + Math.random() * 0.5,
+        size: 22 + Math.random() * 18,
+        color: '#fff',
+        kind: 'emoji',
+        text: list[i % list.length],
+        rot: (Math.random() - 0.5) * 0.8,
+        vr: (Math.random() - 0.5) * 4,
+        gravity: 520,
       });
     }
   }
@@ -161,6 +184,17 @@ export class Fx {
           break;
         case 'star':
           drawStar(ctx, p.x, p.y, p.size * (1 - t * 0.4), p.rot);
+          break;
+        case 'emoji':
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
+          ctx.font = `${p.size}px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.text ?? '⭐', 0, 0);
+          ctx.restore();
           break;
       }
     }

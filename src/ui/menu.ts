@@ -4,12 +4,16 @@ import { LETTERS, LETTER_SETS, byChar } from '../letters';
 import { CASES, ROUND_CHOICES, saveSettings, type Mode, type Settings } from '../settings';
 import { isSoundEnabled, setSoundEnabled, sfx, unlockAudio } from '../audio';
 import { canListen, setVoiceEnabled, speak } from '../speech';
+import { LANGS, t } from '../i18n';
 import { h, pulse } from './dom';
 import { ICONS } from './icons';
 
 export interface MenuCallbacks {
   onPlay(): void;
   onExplore(): void;
+  onHistory(): void;
+  /** A língua mudou: o menu é refeito com os textos novos. */
+  onLang(): void;
 }
 
 interface SetupUi {
@@ -19,9 +23,10 @@ interface SetupUi {
   swatches: HTMLButtonElement[];
 }
 
-const MODES: { id: Mode; emoji: string; title: string; text: string }[] = [
-  { id: 'ouvir', emoji: '👂', title: 'Ouve e escolhe', text: 'O jogo diz uma letra: toca na certa entre 6.' },
-  { id: 'dizer', emoji: '🗣️', title: 'Diz a letra', text: 'Aparece uma letra: diz o nome dela em voz alta.' },
+const modes = (): { id: Mode; emoji: string; title: string; text: string }[] => [
+  { id: 'ambos', emoji: '🔀', title: t.modeBothTitle, text: t.modeBothText },
+  { id: 'ouvir', emoji: '👂', title: t.modePickTitle, text: t.modePickText },
+  { id: 'dizer', emoji: '🗣️', title: t.modeSayTitle, text: t.modeSayText },
 ];
 
 export class MenuScreen {
@@ -36,6 +41,7 @@ export class MenuScreen {
   private readonly voiceBtn: HTMLButtonElement;
   private readonly roundsLabel: HTMLElement;
   private readonly micNote: HTMLElement;
+  private readonly modes = modes();
 
   constructor(
     private readonly s: Settings,
@@ -47,8 +53,8 @@ export class MenuScreen {
     this.el.append(scroll);
 
     // ---- logo
-    const logo = h('h1', { class: 'logo', attrs: { 'aria-label': 'Abecedário' } });
-    'Abecedário'.split('').forEach((ch, i) => {
+    const logo = h('h1', { class: 'logo', attrs: { 'aria-label': t.title } });
+    t.title.split('').forEach((ch, i) => {
       const sp = h('span', { text: ch });
       sp.style.setProperty('--i', String(i));
       logo.append(sp);
@@ -60,8 +66,8 @@ export class MenuScreen {
     });
 
     // ---- modo
-    this.modeBtns = MODES.map((m) => {
-      const b = h('button', { class: 'mode-card' },
+    this.modeBtns = this.modes.map((m) => {
+      const b = h('button', { class: `mode-card mode-${m.id}` },
         h('span', { class: 'mode-emoji', text: m.emoji }),
         h('span', { class: 'mode-title', text: m.title }),
         h('span', { class: 'mode-text', text: m.text }),
@@ -74,16 +80,36 @@ export class MenuScreen {
     });
     this.micNote = h('p', { class: 'note' });
 
-    const explore = h('button', { class: 'chip explore-btn', html: `<span class="chip-emoji">📖</span><span>Explorar o abecedário</span>` });
+    const explore = h('button', { class: 'chip explore-btn', html: `<span class="chip-emoji">📖</span><span>${t.explore}</span>` });
     explore.addEventListener('click', () => {
       unlockAudio();
       sfx.tap();
       this.cb.onExplore();
     });
+    const history = h('button', { class: 'chip', html: `<span class="chip-emoji">📜</span><span>${t.history}</span>` });
+    history.addEventListener('click', () => {
+      unlockAudio();
+      sfx.tap();
+      this.cb.onHistory();
+    });
+
+    // ---- língua (português por omissão)
+    const langBtns = LANGS.map((l) => {
+      const b = h('button', { class: `seg seg-lang ${l.id === this.s.lang ? 'selected' : ''}`, html: `<span class="flag">${l.flag}</span> ${l.label}`, attrs: { lang: l.id } });
+      b.addEventListener('click', () => {
+        if (this.s.lang === l.id) return;
+        unlockAudio();
+        sfx.tap();
+        this.s.lang = l.id;
+        this.save();
+        this.cb.onLang();
+      });
+      return b;
+    });
 
     // ---- jogadores
     this.playerBtns = ([1, 2] as const).map((n) => {
-      const b = h('button', { class: 'seg', html: n === 1 ? '<span>👤</span> Sozinho' : '<span>👥</span> A pares' });
+      const b = h('button', { class: 'seg', html: n === 1 ? `<span>👤</span> ${t.solo}` : `<span>👥</span> ${t.pairs}` });
       b.addEventListener('click', () => {
         this.s.players = n;
         this.changed(b);
@@ -96,7 +122,7 @@ export class MenuScreen {
     this.setBtns = LETTER_SETS.map((set, i) => {
       const b = h('button', { class: 'opt' },
         h('span', { class: 'opt-emoji', text: set.emoji }),
-        h('span', { class: 'opt-label', text: set.label }),
+        h('span', { class: 'opt-label', text: t.sets[i] }),
         h('span', { class: 'opt-hint', text: set.hint }),
       );
       b.addEventListener('click', () => {
@@ -108,7 +134,7 @@ export class MenuScreen {
       return b;
     });
     this.caseBtns = CASES.map((c) => {
-      const b = h('button', { class: 'seg seg-case', text: c.label, attrs: { 'aria-label': c.id === 'upper' ? 'Maiúsculas' : c.id === 'lower' ? 'Minúsculas' : 'Maiúsculas e minúsculas' } });
+      const b = h('button', { class: 'seg seg-case', text: c.label, attrs: { 'aria-label': t.caseNames[c.id] } });
       b.addEventListener('click', () => {
         this.s.letterCase = c.id;
         this.changed(b);
@@ -137,12 +163,12 @@ export class MenuScreen {
       this.s.voice = !this.s.voice;
       setVoiceEnabled(this.s.voice);
       this.changed(this.voiceBtn);
-      if (this.s.voice) void speak('Olá!');
+      if (this.s.voice) void speak(t.hello);
     });
-    const helpBtn = h('button', { class: 'chip icon-only', html: ICONS.help, attrs: { 'aria-label': 'Como jogar' } });
+    const helpBtn = h('button', { class: 'chip icon-only', html: ICONS.help, attrs: { 'aria-label': t.helpTitle } });
     helpBtn.addEventListener('click', () => this.showHelp());
 
-    const play = h('button', { class: 'play-btn', text: 'JOGAR!' });
+    const play = h('button', { class: 'play-btn', text: t.play });
     play.addEventListener('click', () => {
       unlockAudio();
       sfx.abc(4);
@@ -153,29 +179,30 @@ export class MenuScreen {
     scroll.append(
       h('header', { class: 'menu-head' },
         logo,
-        h('div', { class: 'tagline', text: 'Aprende as letras a brincar!' }),
+        h('div', { class: 'tagline', text: t.tagline }),
       ),
+      h('div', { class: 'segs langs', attrs: { role: 'group', 'aria-label': t.language } }, ...langBtns),
       h('section', { class: 'panel' },
-        h('div', { class: 'row-label', text: 'Como queres jogar?' }),
+        h('div', { class: 'row-label', text: t.howToPlay }),
         h('div', { class: 'modes' }, ...this.modeBtns),
         this.micNote,
       ),
       h('section', { class: 'panel' },
-        h('div', { class: 'row-label', text: 'Quem joga?' }),
+        h('div', { class: 'row-label', text: t.whoPlays }),
         h('div', { class: 'segs' }, ...this.playerBtns),
         h('div', { class: 'setups' }, ...this.setups.map((u) => u.root)),
       ),
       h('section', { class: 'panel' },
-        h('div', { class: 'row-label', text: 'Que letras?' }),
+        h('div', { class: 'row-label', text: t.whichLetters }),
         h('div', { class: 'opts' }, ...this.setBtns),
         h('div', { class: 'two-cols' },
-          h('div', {}, h('div', { class: 'row-label', text: 'Como se escrevem' }), h('div', { class: 'segs' }, ...this.caseBtns)),
+          h('div', {}, h('div', { class: 'row-label', text: t.letterCase }), h('div', { class: 'segs' }, ...this.caseBtns)),
           h('div', {}, this.roundsLabel, h('div', { class: 'segs' }, ...this.roundBtns)),
         ),
       ),
       play,
-      h('div', { class: 'menu-opts' }, explore, this.voiceBtn, this.soundBtn, helpBtn),
-      h('p', { class: 'credits', html: 'Feito com ❤️ para os mais pequenos · <a href="https://github.com/neteinstein/Abecedario" target="_blank" rel="noopener">código</a>' }),
+      h('div', { class: 'menu-opts' }, explore, history, this.voiceBtn, this.soundBtn, helpBtn),
+      h('p', { class: 'credits', html: `${t.credits} ${t.by} <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a>` }),
     );
     this.refresh();
   }
@@ -233,7 +260,7 @@ export class MenuScreen {
       return b;
     });
     root.append(
-      h('div', { class: 'setup-title', text: `Jogador ${i + 1}` }),
+      h('div', { class: 'setup-title', text: t.player(i + 1) }),
       h('div', { class: 'setup-avatar' }, prev, avatar.el, next),
       name,
       h('div', { class: 'swatches' }, ...swatches),
@@ -257,12 +284,12 @@ export class MenuScreen {
 
   private refresh(): void {
     const s = this.s;
-    this.modeBtns.forEach((b, i) => b.classList.toggle('selected', MODES[i].id === s.mode));
+    this.modeBtns.forEach((b, i) => b.classList.toggle('selected', this.modes[i].id === s.mode));
     this.playerBtns.forEach((b, i) => b.classList.toggle('selected', i + 1 === s.players));
     this.setBtns.forEach((b, i) => b.classList.toggle('selected', i === s.letterSet));
     this.caseBtns.forEach((b, i) => b.classList.toggle('selected', CASES[i].id === s.letterCase));
     this.roundBtns.forEach((b, i) => b.classList.toggle('selected', ROUND_CHOICES[i] === s.rounds));
-    this.roundsLabel.textContent = s.players === 2 && s.mode === 'dizer' ? 'Letras (cada um)' : 'Quantas letras';
+    this.roundsLabel.textContent = s.players === 2 && s.mode !== 'ouvir' ? t.howManyEach : t.howMany;
 
     this.setups.forEach((u, i) => {
       const setup = s.setups[i];
@@ -278,16 +305,16 @@ export class MenuScreen {
     this.el.classList.toggle('pairs', s.players === 2);
 
     let note = '';
-    if (s.mode === 'dizer') {
-      if (!canListen()) note = 'Este browser não consegue ouvir o microfone: um adulto confirma se a criança disse bem. (No Android usa o Chrome.)';
-      else if (s.players === 2) note = 'A pares jogam à vez: cada um diz a sua letra.';
-      else note = 'Usa o microfone do telemóvel (dá autorização quando o browser pedir).';
-    } else if (s.players === 2) note = 'A pares é uma corrida: quem tocar primeiro na letra certa ganha os pontos!';
+    if (s.mode !== 'ouvir') {
+      if (!canListen()) note = t.noteNoMic;
+      else if (s.players === 2) note = s.mode === 'ambos' ? t.noteBothPairs : t.noteSayPairs;
+      else note = t.noteMic;
+    } else if (s.players === 2) note = t.notePickPairs;
     this.micNote.textContent = note;
     this.micNote.hidden = !note;
 
     this.soundBtn.innerHTML = isSoundEnabled() ? ICONS.soundOn : ICONS.soundOff;
-    this.voiceBtn.innerHTML = `<span class="chip-emoji">${s.voice ? '🗣️' : '🤐'}</span><span>${s.voice ? 'Voz ligada' : 'Voz desligada'}</span>`;
+    this.voiceBtn.innerHTML = `<span class="chip-emoji">${s.voice ? '🗣️' : '🤐'}</span><span>${s.voice ? t.voiceOn : t.voiceOff}</span>`;
   }
 
   /** Botão "voltar" do Android: fecha a ajuda se estiver aberta. */
@@ -302,19 +329,12 @@ export class MenuScreen {
 
   private showHelp(): void {
     sfx.tap();
-    const close = h('button', { class: 'btn btn-primary', html: `${ICONS.close}<span>Percebi!</span>` });
+    const close = h('button', { class: 'btn btn-primary', html: `${ICONS.close}<span>${t.gotIt}</span>` });
     const help = h('div', { class: 'help' },
       h('div', { class: 'help-card' },
-        h('h2', { text: 'Como jogar' }),
-        h('ol', {},
-          h('li', { html: 'Escolhe o teu <b>avatar</b> (toca nele para mudar) e a tua <b>cor</b>.' }),
-          h('li', { html: '<b>👂 Ouve e escolhe</b>: o jogo diz o nome de uma letra e tu tocas na certa entre <b>6</b>. Toca em 🔊 para ouvir outra vez.' }),
-          h('li', { html: '<b>🗣️ Diz a letra</b>: aparece uma letra e tu dizes o nome dela ao microfone (por exemplo <b>“bê”</b> ou <b>“efe”</b>). Tens 3 tentativas; 💡 diz-te a resposta.' }),
-          h('li', { html: 'Cada letra certa vale <b>10 pontos</b>, e 3 certas seguidas dão <b>bónus</b> 🔥.' }),
-          h('li', { html: '<b>A pares</b>: no 👂 é uma corrida (o jogador 2 fica do lado de lá do telemóvel); no 🗣️ joga-se à vez.' }),
-          h('li', { html: 'Começa pelas <b>vogais</b> 🐣 e vai juntando letras. Em <b>📖 Explorar</b> ouves todas as letras com uma palavra de exemplo.' }),
-        ),
-        h('p', { class: 'help-tip', text: 'A voz e o microfone são os do próprio telemóvel: não é preciso criar conta nem pagar nada. Se o microfone não perceber bem, um adulto pode tocar em “Disse bem!”.' }),
+        h('h2', { text: t.helpTitle }),
+        h('ol', {}, ...t.help.map((li) => h('li', { html: li }))),
+        h('p', { class: 'help-tip', text: t.helpTip }),
         close,
       ),
     );

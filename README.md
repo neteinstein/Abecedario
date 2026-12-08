@@ -1,41 +1,120 @@
-# Abc-dario 🔤
+# Abc-dario 🔤🗣️
 
-Jogo para aprender o **abecedário em português de Portugal**, colorido e com avatares.
-Joga-se **sozinho ou a pares**, no telemóvel ou no computador.
+<p align="center">
+  <a href="https://abecedario.pedrovicente.pt/"><img alt="Jogar / Play" src="https://img.shields.io/badge/▶_jogar_/_play-online-2ea44f?style=for-the-badge"></a>
+  <a href="https://www.pedrovicente.pt/donate"><img alt="Donativo / Donate" src="https://img.shields.io/badge/❤_donativo_/_donate-pedrovicente.pt-e25555?style=for-the-badge"></a>
+</p>
+<p align="center">
+  <a href="package.json"><img alt="Versão / Version" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabecedario.pedrovicente.pt%2Fversion.json&query=%24.version&label=vers%C3%A3o%20%2F%20version&color=blue"></a>
+  <a href="https://abecedario.pedrovicente.pt/"><img alt="Publicado / Deployed" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabecedario.pedrovicente.pt%2Fversion.json&query=%24.deployed&label=publicado%20%2F%20deployed&color=2ea44f"></a>
+</p>
+<p align="center">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white">
+  <img alt="PWA" src="https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa&logoColor=white">
+  <img alt="Web Speech API" src="https://img.shields.io/badge/voz_/_voice-Web_Speech_API-ff8c00">
+  <img alt="Vitest" src="https://img.shields.io/badge/testes_/_tests-Vitest-6E9F18?logo=vitest&logoColor=white">
+  <img alt="Jogadores / Players" src="https://img.shields.io/badge/jogadores_/_players-1–2-orange">
+  <img alt="Línguas / Languages" src="https://img.shields.io/badge/línguas_/_languages-PT_·_EN_·_FR-0969da">
+</p>
+<p align="center">
+  <a href="https://www.pedrovicente.pt"><img alt="Feito por / Made by pedrovicente.pt" src="https://img.shields.io/badge/feito_por_/_made_by-pedrovicente.pt-555555"></a>
+  <a href="https://www.pedrovicente.pt/my-games"><img alt="Mais jogos / More games" src="https://img.shields.io/badge/🎮_mais_jogos_/_more_games-pedrovicente.pt-8250df"></a>
+</p>
 
-▶ **Jogar:** [https://abecedario.pedrovicente.pt/](https://abecedario.pedrovicente.pt/)
 
-## Modos
+<p align="center"><img src="assets/screenshots.webp" alt="Capturas do jogo no telemóvel: menu, ouve e escolhe, letra certa (F de Foca), diz a letra e resultados"></p>
 
-| Modo | Como funciona |
+*Menu, ouve e escolhe, letra certa, diz a letra e resultados, num telemóvel.*
+
+Jogo para aprender o **abecedário em português de Portugal**, **sozinho ou a pares**, colorido e com avatares. O jogo **diz as letras** e **ouve a criança dizê-las** ao microfone, com a voz do próprio telemóvel: sem IA, sem contas e sem chaves.
+
+Ótimo para os mais pequenos começarem pelas **vogais** e irem até ao **A–Z**, com sons, animações e estrelas no fim de cada partida.
+
+Corre na **web**, no telemóvel, tablet ou computador (também instalável como app e funciona offline).
+
+## Como se joga
+
+1. No menu escolhe **como queres jogar**:
+
+   | Modo | Como funciona |
+   |---|---|
+   | 🔀 **Os dois** (por omissão) | Alterna ronda a ronda entre os dois modos abaixo. A pares joga-se à vez e cada um faz os dois tipos. |
+   | 👂 **Ouve e escolhe** | O jogo diz o nome de uma letra (“onde está o bê?”) e a criança toca na certa entre **6**. A pares é uma **corrida**: cada um na sua ponta do telemóvel, ganha quem tocar primeiro. |
+   | 🗣️ **Diz a letra** | Aparece uma letra e a criança diz o nome dela ao microfone (“bê”, “efe”, “agá”…). A pares joga-se **à vez**. Sem microfone, um adulto confirma com **Disse bem!** |
+
+2. Escolhe **quem joga**: sozinho ou a pares, cada um com o seu **avatar** (toca nele para mudar) e a sua **cor**.
+3. Escolhe **que letras**: só **vogais**, **A–M**, **N–Z** ou **todas**; **maiúsculas**, **minúsculas** ou as duas; partidas de **10, 20 ou 30 letras**. Carrega em **JOGAR!**
+4. Depois do 3, 2, 1… começa logo a primeira letra.
+
+| | |
 |---|---|
-| 🔀 **Os dois** (por omissão) | Mistura os dois modos abaixo, alternando ronda a ronda. A pares joga-se à vez e cada um faz os dois tipos. |
-| 👂 **Ouve e escolhe** | O jogo diz o nome de uma letra (“onde está o bê?”) e a criança toca na certa entre **6**. A pares é uma **corrida**: cada um na sua ponta do telemóvel, ganha quem tocar primeiro. |
-| 🗣️ **Diz a letra** | Aparece uma letra e a criança diz o nome dela ao microfone (“bê”, “efe”, “agá”…). 3 tentativas, 💡 ajuda e ⏭️ saltar. A pares joga-se **à vez**. Se não houver microfone, um adulto confirma com “Disse bem!”. |
-| 📖 **Explorar** | As 26 letras com uma palavra de exemplo (B de Bola ⚽). Toca para ouvir. |
+| ✅ Letra certa à primeira | 10 pontos, ✓ gigante, estrelas e a letra com uma palavra de exemplo (**F** de **Foca** 🦭) |
+| 🔁 Certa depois de errar | 6 pontos depois de 1 erro, 3 depois de 2 |
+| ❌ Letra errada | Som de falha e a voz diz só a letra que tocaste ou disseste (“Letra bê”). À 3.ª o jogo mostra a certa |
+| 🔥 Série | A partir de 3 seguidas sem erros, cada letra dá +5 de bónus |
+| 💡 Ajuda | No *diz a letra*: o jogo diz o nome da letra e a criança repete (vale 3 pontos) |
+| ⏭️ Saltar | Mostra a letra e passa à seguinte |
+| 🏁 Corrida a pares | Quem erra fica bloqueado nessa letra; se os dois errarem, o jogo mostra a certa |
+| ⭐ Fim da partida | Estrelas e todas as letras da partida: **verdes** as acertadas à primeira, **vermelhas** as falhadas (toca para ouvir) |
 
-| 📜 **Histórico** | As partidas jogadas **neste dispositivo**, com as letras certas (verde) e falhadas (vermelho) de cada jogador, um resumo por letra e as letras para treinar. |
+Fora do jogo, no menu:
 
-Opções: só **vogais**, **A–M**, **N–Z** ou **todas**; **maiúsculas**, **minúsculas** ou as duas; partidas de **10, 20 ou 30 letras**. Cada letra certa vale 10 pontos (6 e 3 depois de erros) e 3 seguidas dão bónus 🔥. Acertos e erros têm sons e animações (✓/✗ gigantes, emojis, clarões, tremor). No fim aparecem as estrelas e todas as letras da partida: **verdes** as acertadas à primeira, **vermelhas** as falhadas (toca para ouvir).
+- 📖 **Explorar**: as 26 letras, cada uma com uma palavra de exemplo (B de Bola ⚽). Toca para ouvir.
+- 📜 **Histórico**: as partidas jogadas **neste dispositivo**, com as letras certas e falhadas de cada jogador, um resumo por letra e as letras para treinar.
 
-**Línguas:** 🇵🇹 português de Portugal (principal), 🇬🇧 inglês e 🇫🇷 francês — muda-se no topo do menu. Muda os textos, a voz, o reconhecimento de voz, os nomes das letras e as palavras de exemplo.
+**Línguas:** 🇵🇹 português de Portugal (principal), 🇬🇧 inglês e 🇫🇷 francês. Muda-se no topo do menu e muda os textos, a voz, o reconhecimento de voz, os nomes das letras e as palavras de exemplo.
 
-## Voz sem IA nem chaves
+### Voz sem IA nem chaves
 
-Tudo usa a **Web Speech API** do próprio browser — no Android é a voz e o reconhecimento de voz do Google que já vêm no telemóvel:
+Tudo usa a **Web Speech API** do próprio browser; no Android é a voz e o reconhecimento de voz do Google que já vêm no telemóvel:
 
 - **falar**: `speechSynthesis` com uma voz `pt-PT` (ou `en-GB` / `fr-FR`);
-- **ouvir**: `SpeechRecognition` na mesma língua, com várias alternativas comparadas com uma tabela de formas como cada letra pode ser ouvida (`src/letters.ts`).
+- **ouvir**: `SpeechRecognition` na mesma língua. Todas as alternativas do reconhecedor são comparadas com uma tabela de formas como cada letra pode ser ouvida (`src/letters.ts`). A tabela inclui manhas do português de Portugal: por exemplo, a palavra “e” sem acento lê-se [i], por isso o reconhecedor escreve “e” quando a criança diz I.
 
 Funciona melhor no **Chrome para Android**. O reconhecimento de voz do Chrome pode precisar de internet.
 
 ## Desenvolvimento
 
+Requisitos: Node.js 22+.
+
 ```bash
 npm install
-npm run dev     # servidor local
-npm test        # testes (letras, reconhecimento, rondas)
-npm run build   # site estático em dist/
+npm run dev        # servidor local (abre também no telemóvel pela rede local)
+npm test           # testes (letras, reconhecimento de voz, rondas, histórico)
+npm run build      # versão web final em dist/
 ```
 
-O workflow **Deploy (GitHub Pages)** publica automaticamente cada push para `main` (Settings → Pages → Source: *GitHub Actions*), no domínio `abecedario.pedrovicente.pt` (CNAME no Cloudflare para `neteinstein.github.io`, sem proxy; domínio definido em Settings → Pages → Custom domain).
+### Estrutura
+
+```
+src/
+  letters.ts     abecedários PT/EN/FR (nomes, palavras de exemplo, formas ouvidas), avaliação da voz, rondas e hipóteses
+  speech.ts      voz e microfone (Web Speech API)
+  i18n.ts        textos e frases faladas em português, inglês e francês
+  settings.ts    opções do menu, guardadas no dispositivo
+  history.ts     histórico de partidas (localStorage)
+  avatar.ts      avatares SVG com expressões (feliz, triste, espantado, coroa…)
+  fx.ts          partículas, estrelas e confetis
+  audio.ts       efeitos sonoros sintetizados (sem ficheiros de áudio)
+  wakelock.ts    mantém o ecrã ligado durante o jogo
+  main.ts        troca de ecrãs, botão voltar, service worker e atualizações
+  ui/menu.ts     ecrã inicial (modo, jogadores, letras, opções)
+  ui/game.ts     ecrã de jogo, pausa e resultados
+  ui/explore.ts  as 26 letras com palavras de exemplo
+  ui/history.ts  ecrã do histórico
+```
+
+## Web
+
+`npm run build` gera um site estático em `dist/` que funciona em qualquer servidor (caminhos relativos) e offline depois da primeira visita (service worker). Quando há uma versão nova, a app atualiza-se sozinha ao voltar ao menu, nunca a meio de uma partida. No Android, o Chrome permite **Adicionar ao ecrã principal** para jogar como uma app.
+
+### iPhone / iPad
+
+Abrir o site no **Safari → Partilhar → Adicionar ao ecrã principal** para jogar em ecrã inteiro.
+
+- Não há vibração (o iOS não deixa as páginas web vibrar).
+- Com o iPhone em **modo silencioso** não há sons; é o próprio iOS que silencia os jogos web.
+- Se o browser não tiver reconhecimento de voz, o *diz a letra* passa a ser confirmado por um adulto (**Disse bem!** / **Ainda não**).
+
+O workflow **Deploy (GitHub Pages)** publica automaticamente cada push para `main` (Settings → Pages → Source: *GitHub Actions*), no domínio `abecedario.pedrovicente.pt` (CNAME no Cloudflare para `neteinstein.github.io`, sem proxy; domínio definido em Settings → Pages → Custom domain). Também escreve `version.json`, que os badges de versão e data de publicação acima leem.

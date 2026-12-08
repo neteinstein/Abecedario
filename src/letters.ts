@@ -165,6 +165,21 @@ export function lettersIn(transcript: string): string[] {
   return found.sort((a, b) => b.end - a.end || b.len - a.len).map((f) => f.char);
 }
 
+/**
+ * Em Portugal as palavras "e" e "o", sem acento, leem-se [i] e [u] ("pão e água", "o gato").
+ * Por isso o reconhecedor escreve muitas vezes "e" quando a criança diz I, e "o" quando diz U.
+ * Só "é" e "ó", com acento, são mesmo o E e o O.
+ */
+const PT_UNACCENTED: Record<string, string> = { I: 'e', U: 'o' };
+
+/** Pediu-se o I (ou o U) e a frase curta acaba em "e" (ou "o") escrito sem acento? */
+function saidUnaccented(transcript: string, target: string): boolean {
+  const bare = LETTERS === PT ? PT_UNACCENTED[target] : undefined;
+  if (!bare) return false;
+  const words = transcript.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return words.length > 0 && words.length <= 3 && words[words.length - 1] === bare;
+}
+
 export type SpeechVerdict = { kind: 'correct' } | { kind: 'wrong'; heard: string } | { kind: 'unknown'; text: string };
 
 /**
@@ -176,7 +191,7 @@ export function judgeSpeech(alternatives: string[], target: string): SpeechVerdi
   let firstOther: string | null = null;
   for (const alt of alternatives) {
     const found = lettersIn(alt);
-    if (found[0] === T) return { kind: 'correct' };
+    if (found[0] === T || saidUnaccented(alt, T)) return { kind: 'correct' };
     if (!firstOther && found.length) firstOther = found[0];
   }
   if (firstOther) return { kind: 'wrong', heard: firstOther };

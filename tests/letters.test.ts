@@ -79,6 +79,33 @@ describe('reconhecimento de voz', () => {
     expect(judgeSpeech(['esse'], 'C')).toEqual({ kind: 'wrong', heard: 'S' });
   });
 
+  it('"e" e "o" sem acento leem-se [i] e [u] em Portugal', () => {
+    // A criança diz "i" e o reconhecedor escreve "e" (a palavra "e" lê-se [i]).
+    expect(judgeSpeech(['e'], 'I').kind).toBe('correct');
+    expect(judgeSpeech(['E.'], 'I').kind).toBe('correct');
+    expect(judgeSpeech(['é o e'], 'I').kind).toBe('correct');
+    expect(judgeSpeech(['o'], 'U').kind).toBe('correct');
+    // Com acento é mesmo o E / o O.
+    expect(judgeSpeech(['é'], 'I')).toEqual({ kind: 'wrong', heard: 'E' });
+    expect(judgeSpeech(['é'], 'I')).toEqual({ kind: 'wrong', heard: 'E' });
+    expect(judgeSpeech(['ó'], 'U')).toEqual({ kind: 'wrong', heard: 'O' });
+    // O E e o O continuam a ser reconhecidos, e as outras letras não mudam.
+    expect(judgeSpeech(['e'], 'E').kind).toBe('correct');
+    expect(judgeSpeech(['é'], 'E').kind).toBe('correct');
+    expect(judgeSpeech(['o'], 'O').kind).toBe('correct');
+    expect(judgeSpeech(['e'], 'B')).toEqual({ kind: 'wrong', heard: 'E' });
+    // Frases compridas continuam a não contar.
+    expect(judgeSpeech(['vamos ao parque e'], 'I').kind).toBe('unknown');
+  });
+
+  it('a regra do "e"/"o" é só para português', () => {
+    setAlphabet('en');
+    expect(judgeSpeech(['e'], 'I')).toEqual({ kind: 'wrong', heard: 'E' });
+    setAlphabet('fr');
+    expect(judgeSpeech(['e'], 'I')).toEqual({ kind: 'wrong', heard: 'E' });
+    setAlphabet('pt');
+  });
+
   it('ignora o que não percebe e frases compridas', () => {
     expect(judgeSpeech(['banana'], 'B').kind).toBe('unknown');
     expect(judgeSpeech(['hoje vamos a casa da avó'], 'A').kind).toBe('unknown');

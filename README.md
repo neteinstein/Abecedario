@@ -2,7 +2,7 @@
 
 Jogo para aprender o **abecedário em português de Portugal**, colorido e com avatares (no estilo do [MathClash](https://github.com/neteinstein/mathclash)). Joga-se **sozinho ou a pares**, no telemóvel ou no computador.
 
-▶ **Jogar:** https://neteinstein.github.io/abecedario/
+▶ **Jogar:** https://neteinstein.github.io/Abecedario/
 
 ## Modos
 

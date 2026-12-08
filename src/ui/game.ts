@@ -218,30 +218,21 @@ export class GameScreen {
   /** Arranca a partida (depois de o ecrã estar no DOM). */
   async start(): Promise<void> {
     this.updateProgress();
-    if (this.race) {
-      for (const p of this.players) this.renderTiles(p, []);
-      await this.countdown();
-    } else {
-      // Abre com o som do abecedário: as primeiras letras do conjunto escolhido.
-      sfx.abc(7);
-      const first = this.pool.slice(0, 5).map((c) => byChar(c).name).join(', ');
-      await speak(`${first}!`, 1);
-      if (this.s.mode === 'ouvir') await speak(t.introPick);
-      else if (this.s.mode === 'ambos') await speak(t.introBoth);
-      else await speak(this.manual ? t.introSay : t.introSayMic);
-    }
+    // Começa só com a contagem 3, 2, 1 (sem frases), em todos os modos.
+    if (this.race) for (const p of this.players) this.renderTiles(p, []);
+    await this.countdown();
     if (!this.ended) this.nextRound();
   }
 
   private async countdown(): Promise<void> {
-    // Contagem com o abecedário: A, B, C… Já!
-    for (const n of ['A', 'B', 'C', t.go]) {
+    // Contagem 3, 2, 1 — só números, para não se confundir com as letras do jogo.
+    for (const n of ['3', '2', '1']) {
       if (this.ended) return;
       const c = h('div', { class: 'countdown', text: n });
       this.el.append(c);
-      if (n === t.go) sfx.go();
+      if (n === '1') sfx.go();
       else sfx.count();
-      void speak(n === t.go ? t.go : byChar(n).name, 1.1);
+      void speak(n, 1.1);
       await sleep(800);
       c.remove();
     }

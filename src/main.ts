@@ -12,6 +12,7 @@ import { MenuScreen } from './ui/menu';
 import { GameScreen } from './ui/game';
 import { ExploreScreen } from './ui/explore';
 import { HistoryScreen } from './ui/history';
+import { keepAwake } from './wakelock';
 
 interface Screen {
   el: HTMLElement;
@@ -41,6 +42,7 @@ function show(next: Screen): void {
   stopListening();
   stopSpeaking();
   fx.clear();
+  keepAwake(false);
   screen?.destroy();
   screen = next;
   app.append(next.el);
@@ -62,6 +64,8 @@ function menu(): void {
 function play(): void {
   const g = new GameScreen(settings, fx, { onHome: menu, onAgain: play });
   show(g);
+  // Ecrã sempre ligado enquanto se joga (inclui o ecrã final da partida).
+  keepAwake(true);
   void g.start();
 }
 

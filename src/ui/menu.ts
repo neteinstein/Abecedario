@@ -47,8 +47,8 @@ export class MenuScreen {
     this.el.append(scroll);
 
     // ---- logo
-    const logo = h('h1', { class: 'logo', attrs: { 'aria-label': 'Abecedário' } });
-    'Abecedário'.split('').forEach((ch, i) => {
+    const logo = h('h1', { class: 'logo', attrs: { 'aria-label': 'Abc-dario' } });
+    'Abc-dario'.split('').forEach((ch, i) => {
       const sp = h('span', { text: ch });
       sp.style.setProperty('--i', String(i));
       logo.append(sp);

@@ -2,7 +2,7 @@
 
 Jogo para aprender o **abecedário em português de Portugal**, colorido e com avatares (no estilo do [MathClash](https://github.com/neteinstein/mathclash)). Joga-se **sozinho ou a pares**, no telemóvel ou no computador.
 
-▶ **Jogar:** https://neteinstein.github.io/Abecedario/
+▶ **Jogar:** https://abecedario.pedrovicente.pt/
 
 ## Modos
 
@@ -37,4 +37,4 @@ npm test        # testes (letras, reconhecimento, rondas)
 npm run build   # site estático em dist/
 ```
 
-O workflow **Deploy (GitHub Pages)** publica automaticamente cada push para `main` (Settings → Pages → Source: *GitHub Actions*).
+O workflow **Deploy (GitHub Pages)** publica automaticamente cada push para `main` (Settings → Pages → Source: *GitHub Actions*), no domínio `abecedario.pedrovicente.pt` (CNAME no Cloudflare para `neteinstein.github.io`, sem proxy; domínio definido em Settings → Pages → Custom domain).

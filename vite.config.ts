@@ -40,7 +40,9 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(() => caches.match('./')));
+    // Pergunta sempre ao servidor pela página (sem a cache HTTP de 10 min do GitHub Pages),
+    // para uma versão nova chegar logo; sem rede, usa a da cache.
+    event.respondWith(fetch(req, { cache: 'no-cache' }).catch(() => caches.match('./')));
     return;
   }
   event.respondWith(

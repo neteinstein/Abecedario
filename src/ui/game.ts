@@ -39,6 +39,8 @@ interface Player {
 /** Pontos por letra conforme os erros antes de acertar; 3 seguidas sem erros dão bónus. */
 const POINTS = [10, 6, 3];
 const STREAK_BONUS = 5;
+/** Quanto dura o som de falha (boing + erro): a voz só fala depois dele. */
+const FAIL_SOUND_MS = 400;
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 const PARTY = ['🌟', '🎉', '⭐', '✨', '🥳'];
@@ -372,9 +374,7 @@ export class GameScreen {
     // Uma letra conta como falhada logo ao primeiro erro (só uma vez por ronda).
     if (this.race || this.mistakes === 0) p.results.push({ c: this.target, ok: false });
     const wrongName = byChar(c).name;
-    const name = byChar(this.target).name;
     if (this.race) {
-      void speak(wrongName);
       this.locked.add(p.idx);
       p.grid!.classList.add('locked');
       if (this.locked.size === this.players.length) {
@@ -385,7 +385,7 @@ export class GameScreen {
         this.showReveal(null, 0);
         sfx.sad();
         void this.advance(speak(t.wasIt(l.name, l.word)), 1800);
-      }
+      } else void this.sayWrongLetter(wrongName);
       return;
     }
     this.mistakes++;
@@ -398,8 +398,20 @@ export class GameScreen {
       sfx.sad();
       void this.advance(speak(t.itsThis(l.name, l.word)), 1800);
     } else {
-      void speak(t.wrongPick(wrongName, name));
+      void this.sayWrongLetter(wrongName);
     }
+  }
+
+  /**
+   * Depois de uma falha: primeiro o som de falha (já tocado em `failFx`), depois só "Letra X".
+   * Não diz nada se entretanto a ronda acabou ou o jogo está em pausa. Devolve se falou.
+   */
+  private async sayWrongLetter(name: string): Promise<boolean> {
+    const token = this.roundToken;
+    await sleep(FAIL_SOUND_MS);
+    if (token !== this.roundToken || this.resolved || this.paused || this.ended) return false;
+    await speak(t.wrongLetter(name));
+    return true;
   }
 
   /** Mostra onde estava a letra certa. */
@@ -503,8 +515,7 @@ export class GameScreen {
       return;
     }
     this.setFeedback(t.thatIs(heardName), 'bad');
-    await speak(t.thatIsSpoken(heardName));
-    if (token === this.roundToken) void this.startListening();
+    if ((await this.sayWrongLetter(heardName)) && token === this.roundToken) void this.startListening();
   }
 
   private hint(): void {

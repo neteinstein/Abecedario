@@ -37,6 +37,8 @@ document.body.append(fx.canvas);
 window.addEventListener('resize', () => fx.resize());
 
 let screen: Screen | null = null;
+/** Há uma versão nova do jogo à espera: entra da próxima vez que se volta ao menu. */
+let updateReady = false;
 
 function show(next: Screen): void {
   stopListening();
@@ -49,6 +51,10 @@ function show(next: Screen): void {
 }
 
 function menu(): void {
+  if (updateReady) {
+    location.reload();
+    return;
+  }
   show(new MenuScreen(settings, {
     onPlay: play,
     onExplore: explore,
@@ -99,7 +105,28 @@ function loop(now: number): void {
 requestAnimationFrame(loop);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => undefined));
+  const sw = navigator.serviceWorker;
+  // A app instalada no telemóvel pode ficar dias aberta em segundo plano sem recarregar.
+  // Quando uma versão nova fica activa, recarrega no menu — nunca a meio de uma partida.
+  let controlled = !!sw.controller;
+  sw.addEventListener('controllerchange', () => {
+    if (!controlled) {
+      controlled = true; // primeira instalação: esta página já é a versão actual
+      return;
+    }
+    updateReady = true;
+    if (screen instanceof MenuScreen) location.reload();
+  });
+  window.addEventListener('load', () => {
+    sw.register('./sw.js')
+      .then((reg) => {
+        // Ao voltar à app, vê se há versão nova.
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) void reg.update().catch(() => undefined);
+        });
+      })
+      .catch(() => undefined);
+  });
 }
 
 menu();

@@ -11,7 +11,7 @@ export const LANGS: { id: Lang; flag: string; label: string; speech: string }[] 
 ];
 
 const pt = {
-  title: 'Abecedário',
+  title: 'Abc-dario',
   tagline: 'Aprende as letras a brincar!',
   howToPlay: 'Como queres jogar?',
   modePickTitle: 'Ouve e escolhe',
@@ -129,7 +129,7 @@ const pt = {
 export type Strings = typeof pt;
 
 const en: Strings = {
-  title: 'Abecedário',
+  title: 'Abc-dario',
   tagline: 'Learn your letters while you play!',
   howToPlay: 'How do you want to play?',
   modePickTitle: 'Listen and pick',
@@ -240,7 +240,7 @@ const en: Strings = {
 };
 
 const fr: Strings = {
-  title: 'Abecedário',
+  title: 'Abc-dario',
   tagline: 'Apprends les lettres en t’amusant !',
   howToPlay: 'Comment veux-tu jouer ?',
   modePickTitle: 'Écoute et choisis',

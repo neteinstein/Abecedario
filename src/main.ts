@@ -27,7 +27,7 @@ setVoiceEnabled(settings.voice);
 function applyLang(): void {
   setLang(settings.lang);
   setSpeechLang(speechLang());
-  document.title = 'Abecedário';
+  document.title = 'Abc-dario';
 }
 applyLang();
 

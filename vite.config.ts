@@ -20,7 +20,7 @@ function offlineServiceWorker(): Plugin {
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
       const assets = ['./', ...files, ...PUBLIC_ASSETS].map((f) => (f.startsWith('./') ? f : `./${f}`));
       const version = Date.now().toString(36);
-      const source = `/* Abecedário offline service worker — generated at build time */
+      const source = `/* Abc-dario offline service worker — generated at build time */
 const CACHE = 'abecedario-${version}';
 const ASSETS = ${JSON.stringify(assets)};
 

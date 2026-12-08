@@ -773,6 +773,16 @@ a {
   box-shadow: 0 1px 0 var(--cd);
 }
 
+/* Ainda em silêncio: pulsa para convidar a carregar. */
+.listen-btn.muted,
+.round-btn.replay.muted {
+  animation: tap-me 1.2s ease-in-out infinite;
+}
+
+@keyframes tap-me {
+  50% { transform: scale(1.08); }
+}
+
 .big-emoji {
   font-size: 32px;
   line-height: 1;

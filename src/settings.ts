@@ -1,0 +1,89 @@
+import { AVATAR_COUNT } from './avatar';
+import { COLORS } from './colors';
+import { LETTER_SETS, type LetterCase } from './letters';
+
+export type Mode = 'dizer' | 'ouvir';
+
+export interface PlayerSetup {
+  avatar: number;
+  color: number;
+}
+
+export interface Settings {
+  mode: Mode;
+  players: 1 | 2;
+  letterSet: number;
+  letterCase: LetterCase;
+  rounds: number;
+  sound: boolean;
+  voice: boolean;
+  setups: [PlayerSetup, PlayerSetup];
+}
+
+export const ROUND_CHOICES = [5, 10, 15, 20];
+export const CASES: { id: LetterCase; label: string }[] = [
+  { id: 'upper', label: 'ABC' },
+  { id: 'lower', label: 'abc' },
+  { id: 'mixed', label: 'Aa' },
+];
+
+const KEY = 'abecedario.settings.v1';
+
+export function defaultSettings(): Settings {
+  return {
+    mode: 'ouvir',
+    players: 1,
+    letterSet: LETTER_SETS.length - 1,
+    letterCase: 'upper',
+    rounds: 10,
+    sound: true,
+    voice: true,
+    setups: [
+      { avatar: 0, color: 0 },
+      { avatar: 3, color: 1 },
+    ],
+  };
+}
+
+const inRange = (n: unknown, max: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < max;
+
+/** Lê as definições guardadas, corrigindo o que vier estragado ou de versões antigas. */
+export function parseSettings(raw: string | null): Settings {
+  const s = defaultSettings();
+  if (!raw) return s;
+  try {
+    const o = JSON.parse(raw) as Partial<Settings>;
+    if (o.mode === 'dizer' || o.mode === 'ouvir') s.mode = o.mode;
+    if (o.players === 1 || o.players === 2) s.players = o.players;
+    if (inRange(o.letterSet, LETTER_SETS.length)) s.letterSet = o.letterSet;
+    if (CASES.some((c) => c.id === o.letterCase)) s.letterCase = o.letterCase!;
+    if (typeof o.rounds === 'number' && ROUND_CHOICES.includes(o.rounds)) s.rounds = o.rounds;
+    if (typeof o.sound === 'boolean') s.sound = o.sound;
+    if (typeof o.voice === 'boolean') s.voice = o.voice;
+    if (Array.isArray(o.setups))
+      o.setups.slice(0, 2).forEach((p, i) => {
+        if (inRange(p?.avatar, AVATAR_COUNT)) s.setups[i].avatar = p.avatar;
+        if (inRange(p?.color, COLORS.length)) s.setups[i].color = p.color;
+      });
+    if (s.setups[0].color === s.setups[1].color) s.setups[1].color = (s.setups[0].color + 1) % COLORS.length;
+  } catch {
+    /* fica o que vem por omissão */
+  }
+  return s;
+}
+
+export function loadSettings(): Settings {
+  try {
+    return parseSettings(localStorage.getItem(KEY));
+  } catch {
+    return defaultSettings();
+  }
+}
+
+export function saveSettings(s: Settings): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    /* modo privado: não faz mal */
+  }
+}

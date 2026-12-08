@@ -1,8 +1,9 @@
 # Abc-dario 🔤
 
-Jogo para aprender o **abecedário em português de Portugal**, colorido e com avatares (no estilo do [MathClash](https://github.com/neteinstein/mathclash)). Joga-se **sozinho ou a pares**, no telemóvel ou no computador.
+Jogo para aprender o **abecedário em português de Portugal**, colorido e com avatares.
+Joga-se **sozinho ou a pares**, no telemóvel ou no computador.
 
-▶ **Jogar:** https://abecedario.pedrovicente.pt/
+▶ **Jogar:** [https://abecedario.pedrovicente.pt/](https://abecedario.pedrovicente.pt/)
 
 ## Modos
 

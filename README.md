@@ -61,7 +61,9 @@ Corre na **web**, no telemóvel, tablet ou computador (também instalável como 
 
 Fora do jogo, no menu:
 
-- 📖 **Explorar**: as 26 letras, cada uma com uma palavra de exemplo (B de Bola ⚽). Toca para ouvir.
+- 📖 **Explorar**: as 26 letras, cada uma com uma palavra de exemplo (B de Bola ⚽). Toca para ouvir; cada toque traz outra palavra.
+
+Cada letra tem **pelo menos 10 palavras de exemplo** com emoji (B de Bola ⚽, Banana 🍌, Baleia 🐋…), em cada língua; o jogo vai variando para a criança ver mais exemplos.
 - 📜 **Histórico**: as partidas jogadas **neste dispositivo**, com as letras certas e falhadas de cada jogador, um resumo por letra e as letras para treinar.
 
 **Línguas:** 🇵🇹 português de Portugal (principal), 🇬🇧 inglês e 🇫🇷 francês. Muda-se no topo do menu e muda os textos, a voz, o reconhecimento de voz, os nomes das letras e as palavras de exemplo.
@@ -73,7 +75,7 @@ Tudo usa a **Web Speech API** do próprio browser; no Android é a voz e o recon
 - **falar**: `speechSynthesis` com uma voz `pt-PT` (ou `en-GB` / `fr-FR`). Quando o nome escrito de uma letra sai mal lido, a voz recebe outra grafia (o L é “ele” no ecrã, mas a voz diz “élê”, senão lia o pronome “ele”);
 - **ouvir**: `SpeechRecognition` na mesma língua. Todas as alternativas do reconhecedor são comparadas com uma tabela de formas como cada letra pode ser ouvida (`src/letters.ts`). A tabela inclui manhas do português de Portugal: por exemplo, a palavra “e” sem acento lê-se [i], por isso o reconhecedor escreve “e” quando a criança diz I.
 
-Funciona melhor no **Chrome para Android**. O reconhecimento de voz do Chrome pode precisar de internet.
+Funciona melhor no **Chrome para Android**. O reconhecimento de voz do Chrome pode precisar de internet. Alguns browsers (por exemplo o Brave) têm a API mas não o serviço de reconhecimento, e respondem sempre com erro de rede: aí o jogo tenta uma segunda vez e depois passa a ser um adulto a confirmar (o 🎤 continua lá para tentar outra vez).
 
 ## Desenvolvimento
 

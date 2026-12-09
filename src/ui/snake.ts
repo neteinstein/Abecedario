@@ -1,4 +1,4 @@
-import { LETTERS, display, spoken } from '../letters';
+import { LETTERS, display, pickWord, spoken } from '../letters';
 import type { Settings } from '../settings';
 import { t } from '../i18n';
 import { sfx, vibrate } from '../audio';
@@ -431,7 +431,7 @@ export class SnakeScreen {
     const p = this.toScreen(food);
     this.fx.stars(p.x, p.y, 8);
     this.fx.splat(p.x, p.y, colorOf(i), 10, 1.1);
-    this.fx.emojis(p.x, p.y, [l.emoji, '⭐'], 4, 0.7);
+    this.fx.emojis(p.x, p.y, [pickWord(l).emoji, '⭐'], 4, 0.7);
     this.updateStrip();
     pulse(this.strip[i], 'pop', 400);
     if (this.eaten >= LETTERS.length) {

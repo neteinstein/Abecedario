@@ -1,7 +1,7 @@
 import { Avatar } from '../avatar';
 import { COLORS, applyColorVars } from '../colors';
 import { LANGS, t } from '../i18n';
-import { LETTER_SETS, byChar, spoken } from '../letters';
+import { LETTER_SETS, byChar, pickWord, spoken } from '../letters';
 import { clearHistory, hardestLetters, letterStats, loadHistory, type Session } from '../history';
 import { sfx } from '../audio';
 import { speak } from '../speech';
@@ -47,7 +47,7 @@ export class HistoryScreen {
       b.addEventListener('click', () => {
         pulse(b, 'pop', 300);
         const l = byChar(c);
-        void speak(`${t.asIn(spoken(l), l.word)}.`);
+        void speak(`${t.asIn(spoken(l), pickWord(l).word)}.`);
       });
       return b;
     }));

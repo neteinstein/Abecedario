@@ -6,8 +6,8 @@ describe('abecedário', () => {
     expect(LETTERS.map((l) => l.char).join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
   });
 
-  it('cada palavra de exemplo começa pela sua letra (ou som, no Y)', () => {
-    for (const l of LETTERS) if (l.char !== 'Y') expect(normalize(l.word)[0]).toBe(l.char.toLowerCase());
+  it('cada palavra de exemplo começa pela sua letra', () => {
+    for (const l of LETTERS) expect(normalize(l.word)[0]).toBe(l.char.toLowerCase());
   });
 
   for (const lang of ['pt', 'en', 'fr'] as Lang[]) {
@@ -41,7 +41,7 @@ describe('abecedário', () => {
       });
 
       it('cada palavra de exemplo começa pela sua letra', () => {
-        for (const l of letters) if (!(lang === 'pt' && l.char === 'Y')) expect(normalize(l.word)[0]).toBe(l.char.toLowerCase());
+        for (const l of letters) expect(normalize(l.word)[0]).toBe(l.char.toLowerCase());
       });
     });
   }
@@ -137,8 +137,11 @@ describe('rondas e hipóteses', () => {
 });
 
 describe('nome dito pela voz', () => {
-  it('o L diz-se "élê" (e não "ele", o pronome) e o G diz-se "gê"', () => {
+  it('nomes ditos com outra grafia para a voz não os ler mal', () => {
     expect(spoken(byChar('L'))).toBe('élê');
+    expect(spoken(byChar('M'))).toBe('éme');
+    expect(spoken(byChar('N'))).toBe('éne');
+    expect(spoken(byChar('E'))).toBe('éh');
     expect(spoken(byChar('G'))).toBe('gê');
     expect(byChar('L').name).toBe('ele');
   });

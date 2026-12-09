@@ -59,7 +59,6 @@ const pt = {
   // jogo
   exit: 'Sair',
   listenAgain: 'Ouvir outra vez',
-  listenLetter: 'Ouvir a letra',
   hint: 'Ajuda',
   skip: 'Saltar',
   saidRight: 'Disse bem!',
@@ -189,7 +188,6 @@ const en: Strings = {
   hello: 'Hello!',
   exit: 'Exit',
   listenAgain: 'Hear it again',
-  listenLetter: 'Hear the letter',
   hint: 'Hint',
   skip: 'Skip',
   saidRight: 'Said it right!',
@@ -312,7 +310,6 @@ const fr: Strings = {
   hello: 'Bonjour !',
   exit: 'Quitter',
   listenAgain: 'Réécouter',
-  listenLetter: 'Écouter la lettre',
   hint: 'Aide',
   skip: 'Passer',
   saidRight: 'Bien dit !',

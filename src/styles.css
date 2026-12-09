@@ -2204,3 +2204,38 @@ a {
 .song-btns {
   margin-top: 16px;
 }
+
+.snake-msg-start {
+  margin-top: 10px;
+  font-size: 17px;
+  font-weight: 600;
+  animation: breathe-btn 1.2s ease-in-out infinite;
+}
+
+.snake-points {
+  margin: 6px 0 0;
+  font-size: 22px;
+}
+
+.snake-points b {
+  font-size: 56px;
+  color: #fde047;
+}
+
+.snake-ate {
+  margin: 2px 0 10px;
+  font-size: 18px;
+}
+
+.snake-best {
+  margin: 12px 0 0;
+  font-size: 16px;
+  opacity: 0.85;
+}
+
+.snake-best.new {
+  opacity: 1;
+  font-size: 20px;
+  font-weight: 600;
+  color: #fde047;
+}

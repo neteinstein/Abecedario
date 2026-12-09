@@ -43,15 +43,34 @@ const SONG: [number, number][] = [
   [10, 2], [8, 1], [7, 2], [3, 3], // W X Y Z
 ];
 const BEAT_MS = 560;
+const POINTS_PER_LETTER = 10;
+const BEST_KEY = 'abecedario.snake.best';
 
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
 const colorOf = (i: number) => COLORS[i % COLORS.length];
 
+/** O recorde (letras comidas) fica guardado neste dispositivo. */
+function loadBest(): number {
+  try {
+    return Number(localStorage.getItem(BEST_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveBest(n: number): void {
+  try {
+    if (n > loadBest()) localStorage.setItem(BEST_KEY, String(n));
+  } catch {
+    /* sem armazenamento */
+  }
+}
+
 /**
  * 🐍 Prémio por acertar todas as letras: a cobra come as letras por ordem alfabética e a
- * voz diz cada uma. Sem paredes (sai de um lado, entra do outro) e sem perder: é um prémio.
- * No fim rebentam bombas de confetis e canta-se o abecedário.
+ * voz diz cada uma. Bater na parede ou na própria cauda acaba o jogo e mostra os pontos.
+ * Quem comer as 26 rebenta bombas de confetis e canta o abecedário.
  */
 export class SnakeScreen {
   readonly el: HTMLDivElement;
@@ -69,12 +88,13 @@ export class SnakeScreen {
   private food: Cell = { x: 0, y: 0 };
   private eaten = 0;
   private running = false;
+  /** O jogo acabou (bateu ou comeu tudo): já não se mexe. */
+  private over = false;
   private dead = false;
   private timer = 0;
   private raf = 0;
   private lastTick = 0;
   private interval = 430;
-  private lastOuch = 0;
   private size = 0;
   private dpr = 1;
   private swipe: { x: number; y: number; id: number } | null = null;
@@ -107,6 +127,7 @@ export class SnakeScreen {
     this.msg = h('div', { class: 'snake-msg' },
       h('div', { class: 'snake-msg-big', text: t.snakeIntro }),
       h('div', { class: 'snake-msg-small', text: t.snakeHow }),
+      h('div', { class: 'snake-msg-start', text: t.snakeStart }),
     );
     this.wrap = h('div', { class: 'snake-wrap' }, this.canvas, this.msg);
 
@@ -153,8 +174,9 @@ export class SnakeScreen {
   async start(): Promise<void> {
     this.resize();
     this.raf = requestAnimationFrame(this.frame);
-    await Promise.all([speak(t.snakeIntro), sleep(2200)]);
-    if (!this.dead && !this.running) this.go();
+    // Só começa a andar quando se toca numa seta (com paredes, convém estar pronto).
+    await speak(t.snakeIntro);
+    if (!this.dead && !this.running && !this.over) void speak(t.snakeStart);
   }
 
   private show(c: string): string {
@@ -173,7 +195,7 @@ export class SnakeScreen {
   }
 
   private go(): void {
-    if (this.running || this.dead || this.eaten >= LETTERS.length) return;
+    if (this.running || this.dead || this.over) return;
     this.running = true;
     this.msg.classList.add('hidden');
     this.lastTick = performance.now();
@@ -187,7 +209,7 @@ export class SnakeScreen {
   }
 
   private turn(d: Dir): void {
-    if (this.dead || this.eaten >= LETTERS.length) return;
+    if (this.dead || this.over) return;
     const last = this.queue.length ? this.queue[this.queue.length - 1] : this.dir;
     if (d !== last && d !== OPPOSITE[last] && this.queue.length < 2) this.queue.push(d);
     if (!this.running) this.go();
@@ -217,27 +239,77 @@ export class SnakeScreen {
     if (next) this.dir = next;
     const head = this.snake[0];
     const st = STEP[this.dir];
-    const nh = { x: (head.x + st.x + COLS) % COLS, y: (head.y + st.y + ROWS) % ROWS };
-    this.prev = this.snake.map((c) => ({ ...c }));
+    const nh = { x: head.x + st.x, y: head.y + st.y };
+    if (nh.x < 0 || nh.y < 0 || nh.x >= COLS || nh.y >= ROWS) {
+      void this.lose('wall');
+      return;
+    }
     const eat = same(nh, this.food);
+    // A ponta da cauda sai do sítio neste passo (a não ser que coma), por isso não conta.
+    const body = eat ? this.snake : this.snake.slice(0, -1);
+    if (body.some((c) => same(c, nh))) {
+      void this.lose('tail');
+      return;
+    }
+    this.prev = this.snake.map((c) => ({ ...c }));
     this.snake.unshift(nh);
     if (!eat) this.snake.pop();
     this.lastTick = performance.now();
-
-    // Bater em si própria não faz perder (é um prémio): só um "ai!".
-    if (this.snake.slice(1).some((c) => same(c, nh))) this.ouch();
 
     if (eat) this.eat();
     if (this.running) this.schedule();
   }
 
-  private ouch(): void {
-    const now = performance.now();
-    if (now - this.lastOuch < 1200) return;
-    this.lastOuch = now;
+  /** Bateu na parede ou na cauda: o jogo acaba e mostra os pontos. */
+  private async lose(why: 'wall' | 'tail'): Promise<void> {
+    this.running = false;
+    this.over = true;
+    window.clearTimeout(this.timer);
+    this.prev = this.snake.map((c) => ({ ...c }));
     sfx.boing();
-    vibrate(40);
-    pulse(this.wrap, 'shake', 400);
+    sfx.wrong();
+    vibrate([60, 40, 120]);
+    pulse(this.wrap, 'shake', 450);
+    const p = this.toScreen(this.snake[0]);
+    this.fx.splat(p.x, p.y, '#ef4444', 12, 1.2);
+    this.fx.emojis(p.x, p.y, ['💥', '😵'], 3, 0.6);
+
+    const best = loadBest();
+    const record = this.eaten > best;
+    if (record) saveBest(this.eaten);
+    const title = why === 'wall' ? t.snakeWall : t.snakeBit;
+
+    await sleep(900);
+    if (this.dead) return;
+    sfx.sad();
+    const row = LETTERS.slice(0, this.eaten).map((l, i) => {
+      const sp = h('span', { class: 'song-chip sung', text: this.show(l.char) });
+      sp.style.setProperty('--lc', colorOf(i));
+      sp.style.setProperty('--k', String(i));
+      return sp;
+    });
+    const again = h('button', { class: 'btn btn-primary', html: `${ICONS.again}<span>${t.playAgain}</span>` });
+    const home = h('button', { class: 'btn', html: `${ICONS.home}<span>${t.menu}</span>` });
+    again.addEventListener('click', () => {
+      sfx.tap();
+      this.cb.onAgain();
+    });
+    home.addEventListener('click', () => {
+      sfx.tap();
+      this.cb.onHome();
+    });
+    this.el.append(h('div', { class: 'results snake-over' },
+      h('div', { class: 'results-card' },
+        h('h2', { class: 'results-title', text: `💥 ${title}` }),
+        h('div', { class: 'snake-points', html: `<b>${this.eaten * POINTS_PER_LETTER}</b> ${t.points}` }),
+        h('p', { class: 'snake-ate', text: t.snakeAte(this.eaten) }),
+        row.length ? h('div', { class: 'song-row' }, ...row) : null,
+        h('p', { class: `snake-best ${record ? 'new' : ''}`, text: record ? t.snakeNewBest : t.snakeBest(best) }),
+        h('div', { class: 'dialog-btns' }, again, home),
+      ),
+    ));
+    if (record && this.eaten > 0) this.fx.confetti(CONFETTI, 2000);
+    void speak(`${title} ${t.snakeAte(this.eaten)}${record && this.eaten > 0 ? ` ${t.snakeNewBest.replace(/\s*\p{Extended_Pictographic}/gu, '')}` : ''}`);
   }
 
   private eat(): void {
@@ -255,6 +327,8 @@ export class SnakeScreen {
     pulse(this.strip[i], 'pop', 400);
     if (this.eaten >= LETTERS.length) {
       this.running = false;
+      this.over = true;
+      saveBest(this.eaten);
       void this.win();
     } else this.placeFood();
   }
@@ -340,8 +414,8 @@ export class SnakeScreen {
     const n = this.snake.length;
     for (let i = n - 1; i >= 1; i--) {
       const { x, y } = pos(i);
-      // Os segmentos logo atrás da cabeça levam as letras comidas (a mais recente primeiro).
-      const li = this.eaten - i;
+      // Os segmentos logo atrás da cabeça levam as letras comidas, por ordem: A, B, C…
+      const li = i - 1 < this.eaten ? i - 1 : -1;
       ctx.fillStyle = li >= 0 ? colorOf(li) : i % 2 ? BODY : BODY_DARK;
       ctx.beginPath();
       ctx.arc(x, y, cs * 0.45, 0, Math.PI * 2);

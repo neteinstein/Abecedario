@@ -57,7 +57,7 @@ Corre na **web**, no telemóvel, tablet ou computador (também instalável como 
 | ⏭️ Saltar | Mostra a letra e passa à seguinte |
 | 🏁 Corrida a pares | Quem erra fica bloqueado nessa letra; se os dois errarem, o jogo mostra a certa |
 | ⭐ Fim da partida | Estrelas e todas as letras da partida: **verdes** as acertadas à primeira, **vermelhas** as falhadas (toca para ouvir) |
-| 🐍 Prémio | Quem acerta **todas** as letras à primeira joga à cobra: a cobra come as letras do A ao Z, por ordem, e a voz diz cada uma. No fim rebentam bombas de confetis e canta-se o abecedário |
+| 🐍 Prémio | Quem acerta **todas** as letras à primeira joga à cobra: a cobra come as letras do A ao Z, por ordem, e a voz diz cada uma; leva-as no corpo por ordem, com o A logo atrás da cabeça. Bater na parede ou na cauda acaba o jogo e mostra os pontos (e o recorde). Se comer as 26, rebentam bombas de confetis e canta-se o abecedário |
 
 Fora do jogo, no menu:
 

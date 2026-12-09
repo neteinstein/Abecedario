@@ -1899,8 +1899,14 @@ a {
 
 /* ================================================================= PRÉMIO: COBRA */
 
+/* Fica colado ao fundo do cartão de resultados, mesmo quando este faz scroll. */
 .prize {
-  margin: 4px 0 12px;
+  position: sticky;
+  bottom: -20px;
+  margin: 14px -22px -20px;
+  padding: 18px 16px 18px;
+  background: linear-gradient(180deg, rgba(42, 31, 110, 0) 0%, #2a1f6e 22%);
+  z-index: 1;
 }
 
 .prize-text {
@@ -1911,16 +1917,19 @@ a {
 }
 
 .prize-btn {
+  width: 100%;
+  justify-content: center;
   background: linear-gradient(180deg, #4ade80, #16a34a);
   color: #fff;
-  font-size: 20px;
-  padding: 13px 22px;
+  font-size: 24px;
+  padding: 16px 22px;
+  border-radius: 18px;
   box-shadow: 0 5px 0 #14532d, 0 0 24px rgba(74, 222, 128, 0.55);
   animation: prize-wiggle 1.6s ease-in-out infinite;
 }
 
 .prize-emoji {
-  font-size: 28px;
+  font-size: 34px;
   line-height: 1;
 }
 
@@ -1929,13 +1938,13 @@ a {
     transform: rotate(0) scale(1);
   }
   70% {
-    transform: rotate(-4deg) scale(1.06);
+    transform: rotate(-1.5deg) scale(1.05);
   }
   80% {
-    transform: rotate(4deg) scale(1.06);
+    transform: rotate(1.5deg) scale(1.05);
   }
   90% {
-    transform: rotate(-2deg) scale(1.03);
+    transform: rotate(-1deg) scale(1.02);
   }
 }
 

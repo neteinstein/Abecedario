@@ -137,7 +137,7 @@ const FR: Letter[] = mk([
   { char: 'R', name: 'erre', say: 'érre', words: w('Robot 🤖|Renard 🦊|Rose 🌹|Requin 🦈|Raisin 🍇|Roi 🤴|Reine 👸|Rhinocéros 🦏|Rat 🐀|Raquette 🎾|Radio 📻|Règle 📏'), heard: ['r', 'erre', 'air', 'ere', 'aire', 'hair'] },
   { char: 'S', name: 'esse', say: 'ésse', words: w('Soleil ☀️|Serpent 🐍|Souris 🐭|Sapin 🎄|Sirène 🧜‍♀️|Singe 🐒|Sac 🎒|Salade 🥗|Sandwich 🥪|Sept 7️⃣|Seau 🪣|Sorcière 🧙'), heard: ['s', 'esse', 'es', 'est', 'ess'] },
   { char: 'T', name: 'té', words: w('Tortue 🐢|Tigre 🐯|Tomate 🍅|Train 🚂|Tambour 🥁|Téléphone ☎️|Taxi 🚕|Tente ⛺|Tracteur 🚜|Trompette 🎺|Tulipe 🌷|Tasse ☕'), heard: ['t', 'te', 'the', 'tes', 'tet'] },
-  { char: 'U', name: 'u', say: 'uh', words: w('Usine 🏭|Un 1️⃣|Univers 🌌|Uniforme 👕|Ukulélé 🪕|Ustensiles 🍴|Urgences 🚑|Urne 🗳️|Urubu 🦅|Ultraviolet 🌞'), heard: ['u', 'hu', 'hue', 'eu'] },
+  { char: 'U', name: 'u', words: w('Usine 🏭|Un 1️⃣|Univers 🌌|Uniforme 👕|Ukulélé 🪕|Ustensiles 🍴|Urgences 🚑|Urne 🗳️|Urubu 🦅|Ultraviolet 🌞'), heard: ['u', 'hu', 'hue', 'eu'] },
   { char: 'V', name: 'vé', words: w('Vache 🐮|Voiture 🚗|Vélo 🚲|Volcan 🌋|Violon 🎻|Valise 🧳|Vase 🏺|Vampire 🧛|Vent 🌬️|Ver de terre 🪱|Vert 💚|Village 🏘️'), heard: ['v', 've', 'vais', 'vay'] },
   { char: 'W', name: 'double vé', words: w('Wagon 🚃|Wapiti 🦌|Western 🤠|Wok 🥘|Wifi 📶|Week-end 📅|Water-polo 🤽|Walkie-talkie 📻|Windsurf 🏄|Wasabi 🌿'), heard: ['w', 'double ve', 'double v', 'doubleve', 'double'] },
   { char: 'X', name: 'ixe', words: w('Xylophone 🎶|Rayon X 🩻|Taxi 🚕|Boxe 🥊|Saxophone 🎷|Dix 🔟|Six 6️⃣|Deux 2️⃣|Bijoux 💍|Choux 🥬'), heard: ['x', 'ixe', 'ix', 'ics', 'iks'] },

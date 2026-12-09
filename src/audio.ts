@@ -140,6 +140,37 @@ export const sfx = {
       t += 0.24 * len;
     }
   },
+  /** Uma nota da canção (semitons a partir do Lá 4), para cantar o abecedário letra a letra. */
+  note(semi: number, dur = 0.4) {
+    tone({ type: 'triangle', freq: NOTE(semi), dur, vol: 0.2 });
+    tone({ type: 'sine', freq: NOTE(semi - 12), dur, vol: 0.12 });
+  },
+  /** A cobra come uma letra: "nham" a subir. */
+  chomp(n = 0) {
+    const base = Math.min(n, 20);
+    tone({ type: 'square', freq: NOTE(base - 2), to: NOTE(base + 5), dur: 0.08, vol: 0.08 });
+    tone({ type: 'triangle', freq: NOTE(base + 7), dur: 0.12, vol: 0.2, delay: 0.05 });
+  },
+  /** Bomba de confetis: um "pum" grave com estalidos. */
+  boom() {
+    const a = ac();
+    if (!a || !master) return;
+    const len = Math.floor(a.sampleRate * 0.5);
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+    const src = a.createBufferSource();
+    src.buffer = buf;
+    const filter = a.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 900;
+    const g = a.createGain();
+    g.gain.value = 0.5;
+    src.connect(filter).connect(g).connect(master);
+    src.start();
+    tone({ type: 'sine', freq: 140, to: 45, dur: 0.35, vol: 0.35 });
+    for (let i = 0; i < 4; i++) tone({ type: 'square', freq: 1800 + Math.random() * 1500, dur: 0.03, vol: 0.04, delay: 0.12 + i * 0.07 + Math.random() * 0.05 });
+  },
   /** Little devil cackle: "mwa-ha-ha". */
   devil() {
     [0, 0.14, 0.28].forEach((d, i) => {

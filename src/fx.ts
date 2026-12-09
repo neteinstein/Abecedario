@@ -16,6 +16,8 @@ interface Particle {
   rot: number;
   vr: number;
   gravity: number;
+  /** Resistência do ar (os papelinhos das bombas abrandam e caem devagar). */
+  drag?: number;
 }
 
 export class Fx {
@@ -109,6 +111,29 @@ export class Fx {
     }
   }
 
+  /** Bomba de confetis: rebenta num ponto e espalha papelinhos para todos os lados. */
+  burst(x: number, y: number, colors: string[], count = 70): void {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 250 + Math.random() * 450;
+      this.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 150,
+        life: 0,
+        max: 2.5 + Math.random() * 1.5,
+        size: 7 + Math.random() * 7,
+        color: colors[i % colors.length],
+        kind: 'confetti',
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 14,
+        gravity: 380,
+        drag: 2.2,
+      });
+    }
+    this.ring(x, y, '#fff', 90);
+  }
+
   confetti(colors: string[], ms = 4000): void {
     this.confettiColors = colors;
     this.confettiUntil = performance.now() + ms;
@@ -145,6 +170,11 @@ export class Fx {
     this.particles = this.particles.filter((p) => {
       p.life += dt;
       p.vy += p.gravity * dt;
+      if (p.drag) {
+        const k = Math.exp(-p.drag * dt);
+        p.vx *= k;
+        p.vy = Math.min(p.vy * k, 160);
+      }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.rot += p.vr * dt;

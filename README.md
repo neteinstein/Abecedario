@@ -57,6 +57,7 @@ Corre na **web**, no telemóvel, tablet ou computador (também instalável como 
 | ⏭️ Saltar | Mostra a letra e passa à seguinte |
 | 🏁 Corrida a pares | Quem erra fica bloqueado nessa letra; se os dois errarem, o jogo mostra a certa |
 | ⭐ Fim da partida | Estrelas e todas as letras da partida: **verdes** as acertadas à primeira, **vermelhas** as falhadas (toca para ouvir) |
+| 🐍 Prémio | Quem acerta **todas** as letras à primeira joga à cobra: a cobra come as letras do A ao Z, por ordem, e a voz diz cada uma. No fim rebentam bombas de confetis e canta-se o abecedário |
 
 Fora do jogo, no menu:
 
@@ -69,7 +70,7 @@ Fora do jogo, no menu:
 
 Tudo usa a **Web Speech API** do próprio browser; no Android é a voz e o reconhecimento de voz do Google que já vêm no telemóvel:
 
-- **falar**: `speechSynthesis` com uma voz `pt-PT` (ou `en-GB` / `fr-FR`);
+- **falar**: `speechSynthesis` com uma voz `pt-PT` (ou `en-GB` / `fr-FR`). Quando o nome escrito de uma letra sai mal lido, a voz recebe outra grafia (o L é “ele” no ecrã, mas a voz diz “élê”, senão lia o pronome “ele”);
 - **ouvir**: `SpeechRecognition` na mesma língua. Todas as alternativas do reconhecedor são comparadas com uma tabela de formas como cada letra pode ser ouvida (`src/letters.ts`). A tabela inclui manhas do português de Portugal: por exemplo, a palavra “e” sem acento lê-se [i], por isso o reconhecedor escreve “e” quando a criança diz I.
 
 Funciona melhor no **Chrome para Android**. O reconhecimento de voz do Chrome pode precisar de internet.
@@ -102,6 +103,7 @@ src/
   ui/menu.ts     ecrã inicial (modo, jogadores, letras, opções)
   ui/game.ts     ecrã de jogo, pausa e resultados
   ui/explore.ts  as 26 letras com palavras de exemplo
+  ui/snake.ts    prémio: a cobra que come as letras por ordem e a canção do abecedário
   ui/history.ts  ecrã do histórico
 ```
 

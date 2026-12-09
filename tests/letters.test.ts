@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALPHABETS, LETTERS, LETTER_SETS, judgeSpeech, lettersIn, makeOptions, makeRounds, normalize, setAlphabet, type Lang } from '../src/letters';
+import { ALPHABETS, LETTERS, LETTER_SETS, byChar, judgeSpeech, lettersIn, makeOptions, makeRounds, normalize, setAlphabet, spoken, type Lang } from '../src/letters';
 
 describe('abecedário', () => {
   it('tem as 26 letras por ordem', () => {
@@ -133,5 +133,18 @@ describe('rondas e hipóteses', () => {
           expect(new Set(o).size).toBe(6);
           expect(o).toContain(c);
         }
+  });
+});
+
+describe('nome dito pela voz', () => {
+  it('o L diz-se "élê" (e não "ele", o pronome) e o G diz-se "gê"', () => {
+    expect(spoken(byChar('L'))).toBe('élê');
+    expect(spoken(byChar('G'))).toBe('gê');
+    expect(byChar('L').name).toBe('ele');
+  });
+
+  it('quem repete o que a voz disse acerta', () => {
+    for (const l of LETTERS) expect(judgeSpeech([spoken(l)], l.char), l.char).toEqual({ kind: 'correct' });
+    expect(judgeSpeech(['lê'], 'L')).toEqual({ kind: 'correct' });
   });
 });

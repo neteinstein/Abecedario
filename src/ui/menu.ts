@@ -1,6 +1,6 @@
 import { Avatar, AVATAR_COUNT, AVATAR_NAMES } from '../avatar';
 import { COLORS, applyColorVars } from '../colors';
-import { LETTERS, LETTER_SETS, byChar } from '../letters';
+import { LETTERS, LETTER_SETS, byChar, spoken } from '../letters';
 import { CASES, ROUND_CHOICES, saveSettings, type Mode, type Settings } from '../settings';
 import { isSoundEnabled, setSoundEnabled, sfx, unlockAudio } from '../audio';
 import { canListen, setVoiceEnabled, speak } from '../speech';
@@ -62,7 +62,7 @@ export class MenuScreen {
     logo.addEventListener('click', () => {
       unlockAudio();
       sfx.abc();
-      void speak(LETTERS.map((l) => l.name).join(', '), 1.05);
+      void speak(LETTERS.map(spoken).join(', '), 1.05);
     });
 
     // ---- modo
@@ -129,7 +129,7 @@ export class MenuScreen {
         this.s.letterSet = i;
         this.changed(b);
         // Diz as letras do conjunto (as primeiras, se forem muitas).
-        void speak(set.chars.slice(0, 6).map((c) => byChar(c).name).join(', ') + (set.chars.length > 6 ? '…' : ''), 1.05);
+        void speak(set.chars.slice(0, 6).map((c) => spoken(byChar(c))).join(', ') + (set.chars.length > 6 ? '…' : ''), 1.05);
       });
       return b;
     });

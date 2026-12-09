@@ -9,8 +9,13 @@ export type Lang = 'pt' | 'en' | 'fr';
 export interface Letter {
   /** A letra em maiúscula. */
   char: string;
-  /** Nome da letra como se lê em Portugal (é o texto enviado à voz do telemóvel). */
+  /** Nome da letra como se escreve (é o que aparece no ecrã). */
   name: string;
+  /**
+   * Como a voz do telemóvel a deve dizer, quando o nome escrito sai mal lido
+   * (ex.: "ele" lê-se como o pronome; dizemos "élê"). Sem isto, a voz diz o `name`.
+   */
+  say?: string;
   /** Palavra de exemplo e o respetivo emoji. */
   word: string;
   emoji: string;
@@ -25,12 +30,12 @@ const PT: Letter[] = [
   { char: 'D', name: 'dê', word: 'Dado', emoji: '🎲', heard: ['d', 'de', 'dei', 'deh'] },
   { char: 'E', name: 'é', word: 'Elefante', emoji: '🐘', heard: ['e', 'eh', 'he', 'ei'] },
   { char: 'F', name: 'efe', word: 'Foca', emoji: '🦭', heard: ['f', 'efe', 'ef', 'efi', 'e fe', 'fe'] },
-  { char: 'G', name: 'guê', word: 'Gato', emoji: '🐱', heard: ['g', 'gue', 'ge', 'je', 'gay', 'guei'] },
+  { char: 'G', name: 'gê', word: 'Gato', emoji: '🐱', heard: ['g', 'gue', 'ge', 'je', 'gay', 'guei', 'jei'] },
   { char: 'H', name: 'agá', word: 'Hipopótamo', emoji: '🦛', heard: ['h', 'aga', 'a ga', 'haga', 'ah ga', 'agar'] },
   { char: 'I', name: 'i', word: 'Ilha', emoji: '🏝️', heard: ['i', 'ih', 'hi', 'ii'] },
   { char: 'J', name: 'jota', word: 'Joaninha', emoji: '🐞', heard: ['j', 'jota', 'iota', 'yota', 'jotta', 'chota'] },
   { char: 'K', name: 'capa', word: 'Kiwi', emoji: '🥝', heard: ['k', 'capa', 'kapa', 'ka', 'ca', 'kappa', 'cappa'] },
-  { char: 'L', name: 'ele', word: 'Leão', emoji: '🦁', heard: ['l', 'ele', 'el', 'elle', 'eles', 'elo'] },
+  { char: 'L', name: 'ele', say: 'élê', word: 'Leão', emoji: '🦁', heard: ['l', 'ele', 'el', 'elle', 'eles', 'elo', 'le', 'lei'] },
   { char: 'M', name: 'eme', word: 'Maçã', emoji: '🍎', heard: ['m', 'eme', 'em', 'emme', 'emi'] },
   { char: 'N', name: 'ene', word: 'Nuvem', emoji: '☁️', heard: ['n', 'ene', 'en', 'enne', 'eni'] },
   { char: 'O', name: 'ó', word: 'Ovo', emoji: '🥚', heard: ['o', 'oh', 'ho', 'oo'] },
@@ -117,6 +122,9 @@ export function setAlphabet(lang: Lang): void {
 export const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
 
 export const byChar = (c: string): Letter => LETTERS.find((l) => l.char === c.toUpperCase())!;
+
+/** O nome da letra tal como é enviado à voz (pode diferir do que se escreve no ecrã). */
+export const spoken = (l: Letter): string => l.say ?? l.name;
 
 /** Conjuntos de letras para escolher no menu (para os mais pequenos começarem só pelas vogais). */
 const AZ = PT.map((l) => l.char);

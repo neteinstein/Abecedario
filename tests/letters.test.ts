@@ -163,6 +163,7 @@ describe('nome dito pela voz', () => {
     expect(spoken(byChar('G'))).toBe('ghé');
     expect(spoken(byChar('R'))).toBe('érre');
     expect(spoken(byChar('S'))).toBe('ésse');
+    expect(spoken(byChar('U'))).toBe('uh');
     expect(byChar('L').name).toBe('ele');
   });
 

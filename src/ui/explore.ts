@@ -1,4 +1,4 @@
-import { LETTERS, VOWELS } from '../letters';
+import { LETTERS, VOWELS, spoken } from '../letters';
 import { sfx } from '../audio';
 import { speak } from '../speech';
 import { h, pulse } from './dom';
@@ -30,7 +30,7 @@ export class ExploreScreen {
       b.addEventListener('click', () => {
         sfx.tap();
         pulse(b, 'bounce', 600);
-        void speak(`${l.name}. ${t.asIn(l.name, l.word)}.`);
+        void speak(`${spoken(l)}. ${t.asIn(spoken(l), l.word)}.`);
       });
       grid.append(b);
       return b;
@@ -45,7 +45,7 @@ export class ExploreScreen {
         if (token !== running || !this.el.isConnected) return;
         cards[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         pulse(cards[i], 'bounce', 600);
-        await speak(LETTERS[i].name, 1);
+        await speak(spoken(LETTERS[i]), 1);
       }
     });
 

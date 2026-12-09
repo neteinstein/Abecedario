@@ -124,6 +124,18 @@ const pt = {
   yes: 'Sim',
   no: 'Não',
   modeShort: { ambos: '🔀 Os dois', ouvir: '👂 Ouve e escolhe', dizer: '🗣️ Diz a letra' },
+  // prémio: jogo da cobra
+  prizeBtn: 'Prémio: jogar à cobra!',
+  prizeText: 'Acertaste todas as letras! 🏆',
+  prizeSpoken: 'Acertaste todas as letras! Ganhaste um prémio: o jogo da cobra!',
+  snakeTitle: 'A cobra das letras',
+  snakeIntro: 'Come as letras por ordem, do A ao Z!',
+  snakeHow: 'Usa as setas ou desliza o dedo no ecrã.',
+  snakeNext: 'Agora:',
+  snakeDone: 'Parabéns! Comeste o abecedário todo!',
+  snakeSing: 'Vamos cantar o abecedário!',
+  snakeOuch: 'Ai!',
+  dirs: { up: 'Cima', down: 'Baixo', left: 'Esquerda', right: 'Direita' },
   dateLocale: 'pt-PT',
 };
 
@@ -237,6 +249,18 @@ const en: Strings = {
   yes: 'Yes',
   no: 'No',
   modeShort: { ambos: '🔀 Both', ouvir: '👂 Listen and pick', dizer: '🗣️ Say the letter' },
+  // prize: snake game
+  prizeBtn: 'Prize: play snake!',
+  prizeText: 'You got every letter right! 🏆',
+  prizeSpoken: 'You got every letter right! You won a prize: the snake game!',
+  snakeTitle: 'The letter snake',
+  snakeIntro: 'Eat the letters in order, from A to Z!',
+  snakeHow: 'Use the arrows or swipe on the screen.',
+  snakeNext: 'Next:',
+  snakeDone: 'Well done! You ate the whole alphabet!',
+  snakeSing: 'Let’s sing the alphabet!',
+  snakeOuch: 'Ouch!',
+  dirs: { up: 'Up', down: 'Down', left: 'Left', right: 'Right' },
   dateLocale: 'en-GB',
 };
 
@@ -348,6 +372,18 @@ const fr: Strings = {
   yes: 'Oui',
   no: 'Non',
   modeShort: { ambos: '🔀 Les deux', ouvir: '👂 Écoute et choisis', dizer: '🗣️ Dis la lettre' },
+  // prix : jeu du serpent
+  prizeBtn: 'Prix : joue au serpent !',
+  prizeText: 'Tu as trouvé toutes les lettres ! 🏆',
+  prizeSpoken: 'Tu as trouvé toutes les lettres ! Tu as gagné un prix : le jeu du serpent !',
+  snakeTitle: 'Le serpent des lettres',
+  snakeIntro: 'Mange les lettres dans l’ordre, de A à Z !',
+  snakeHow: 'Utilise les flèches ou glisse le doigt sur l’écran.',
+  snakeNext: 'Maintenant :',
+  snakeDone: 'Bravo ! Tu as mangé tout l’alphabet !',
+  snakeSing: 'Chantons l’alphabet !',
+  snakeOuch: 'Aïe !',
+  dirs: { up: 'Haut', down: 'Bas', left: 'Gauche', right: 'Droite' },
   dateLocale: 'fr-FR',
 };
 

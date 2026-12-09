@@ -1,6 +1,6 @@
 import { Avatar, AVATAR_NAMES } from '../avatar';
 import { COLORS, applyColorVars, type PlayerColor } from '../colors';
-import { LETTER_SETS, byChar, display, judgeSpeech, makeOptions, makeRounds, shuffle } from '../letters';
+import { LETTER_SETS, byChar, display, judgeSpeech, makeOptions, makeRounds, shuffle, spoken } from '../letters';
 import type { Settings, PlayerSetup } from '../settings';
 import { addSession, type LetterResult } from '../history';
 import { t } from '../i18n';
@@ -14,6 +14,8 @@ import { letterChips } from './chips';
 export interface GameCallbacks {
   onHome(): void;
   onAgain(): void;
+  /** Prémio por acertar todas as letras: o jogo da cobra. */
+  onSnake(): void;
 }
 
 interface Player {
@@ -352,7 +354,7 @@ export class GameScreen {
   private replay(): void {
     if (this.resolved || this.paused || this.kind() !== 'ouvir') return;
     sfx.tap();
-    const n = byChar(this.target).name;
+    const n = spoken(byChar(this.target));
     if (this.listened) void speak(t.theLetter(n), 0.8);
     else void speak(pick(t.prompts(n)));
     this.setHeard(true);
@@ -380,7 +382,7 @@ export class GameScreen {
       for (const q of this.players) if (q !== p) q.avatar.react('shock', null, 1200);
       const l = byChar(this.target);
       this.showReveal(p, pts);
-      void this.advance(speak(`${l.name}! ${pick(t.praise)} ${t.asIn(l.name, l.word)}.`), 1400);
+      void this.advance(speak(`${spoken(l)}! ${pick(t.praise)} ${t.asIn(spoken(l), l.word)}.`), 1400);
       return;
     }
     // errou
@@ -390,7 +392,7 @@ export class GameScreen {
     p.streak = 0;
     // Uma letra conta como falhada logo ao primeiro erro (só uma vez por ronda).
     if (this.race || this.mistakes === 0) p.results.push({ c: this.target, ok: false });
-    const wrongName = byChar(c).name;
+    const wrongName = spoken(byChar(c));
     if (this.race) {
       this.locked.add(p.idx);
       p.grid!.classList.add('locked');
@@ -401,7 +403,7 @@ export class GameScreen {
         const l = byChar(this.target);
         this.showReveal(null, 0);
         sfx.sad();
-        void this.advance(speak(t.wasIt(l.name, l.word)), 1800);
+        void this.advance(speak(t.wasIt(spoken(l), l.word)), 1800);
       } else void this.sayWrongLetter(wrongName);
       return;
     }
@@ -413,7 +415,7 @@ export class GameScreen {
       const l = byChar(this.target);
       this.showReveal(null, 0);
       sfx.sad();
-      void this.advance(speak(t.itsThis(l.name, l.word)), 1800);
+      void this.advance(speak(t.itsThis(spoken(l), l.word)), 1800);
     } else {
       void this.sayWrongLetter(wrongName);
     }
@@ -526,13 +528,13 @@ export class GameScreen {
     p.streak = 0;
     this.failFx(p, this.letterCard!);
     pulse(this.letterCard!, 'shake', 450);
-    const heardName = byChar(verdict.heard).name;
+    const heard = byChar(verdict.heard);
     if (this.mistakes >= 3) {
       void this.revealSay();
       return;
     }
-    this.setFeedback(t.thatIs(heardName), 'bad');
-    if ((await this.sayWrongLetter(heardName)) && token === this.roundToken) void this.startListening();
+    this.setFeedback(t.thatIs(heard.name), 'bad');
+    if ((await this.sayWrongLetter(spoken(heard))) && token === this.roundToken) void this.startListening();
   }
 
   private hint(): void {
@@ -546,7 +548,7 @@ export class GameScreen {
     this.letterName!.textContent = l.name;
     this.letterName!.classList.add('shown');
     this.setFeedback(t.nowYou);
-    void speak(t.hintSpoken(l.name)).then(() => {
+    void speak(t.hintSpoken(spoken(l))).then(() => {
       if (token === this.roundToken) void this.startListening();
     });
   }
@@ -565,7 +567,7 @@ export class GameScreen {
     window.setTimeout(() => this.letterCard?.classList.remove('good'), 900);
     this.setFeedback(`${pick(t.praise)} +${pts}`, 'good');
     this.showReveal(p, pts);
-    await this.advance(speak(`${pick(t.praise)} ${t.itIs(l.name, l.word)}`), 1400);
+    await this.advance(speak(`${pick(t.praise)} ${t.itIs(spoken(l), l.word)}`), 1400);
   }
 
   private async revealSay(): Promise<void> {
@@ -585,7 +587,7 @@ export class GameScreen {
     this.letterName!.classList.add('shown');
     this.setFeedback(t.thisIs(l.name));
     this.showReveal(null, 0);
-    await this.advance(speak(t.thisIsSpoken(l.name, l.word)), 2000);
+    await this.advance(speak(t.thisIsSpoken(spoken(l), l.word)), 2000);
   }
 
   // ------------------------------------------------------------------ pontos e efeitos
@@ -777,9 +779,23 @@ export class GameScreen {
       this.cb.onHome();
     });
 
+    // Prémio: quem acertou todas as letras à primeira (todas verdes) pode jogar à cobra.
+    const perRound = this.turns ? this.rounds.length / 2 : this.rounds.length;
+    const perfect = ps.some((p) => p.right >= perRound && p.results.length > 0 && p.results.every((r) => r.ok));
+    let prize: HTMLElement | null = null;
+    if (perfect) {
+      const snake = h('button', { class: 'btn prize-btn', html: `<span class="prize-emoji">🐍</span><span>${t.prizeBtn}</span>` });
+      snake.addEventListener('click', () => {
+        sfx.tap();
+        this.cb.onSnake();
+      });
+      prize = h('div', { class: 'prize' }, h('div', { class: 'prize-text', text: t.prizeText }), snake);
+    }
+
     const screen = h('div', { class: 'results' },
       h('div', { class: 'results-card' },
         h('h2', { class: 'results-title', text: title }),
+        prize,
         h('div', { class: 'result-players' }, ...cards),
         h('p', { class: 'legend', text: t.lettersLegend }),
         h('div', { class: 'dialog-btns' }, again, home),
@@ -790,7 +806,8 @@ export class GameScreen {
     this.fx.confetti(ps.flatMap((p) => [p.color.main, p.color.light]).concat('#facc15'), 3500);
     await sleep(3600);
     if (!this.el.isConnected) return;
-    void speak(ps.length === 1 ? `${title} ${t.youScored(ps[0].score)}` : title);
+    const said = ps.length === 1 ? `${title} ${t.youScored(ps[0].score)}` : title;
+    void speak(perfect ? `${said} ${t.prizeSpoken}` : said);
   }
 
   destroy(): void {

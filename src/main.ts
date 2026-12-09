@@ -12,6 +12,7 @@ import { MenuScreen } from './ui/menu';
 import { GameScreen } from './ui/game';
 import { ExploreScreen } from './ui/explore';
 import { HistoryScreen } from './ui/history';
+import { SnakeScreen } from './ui/snake';
 import { keepAwake } from './wakelock';
 
 interface Screen {
@@ -68,9 +69,17 @@ function menu(): void {
 }
 
 function play(): void {
-  const g = new GameScreen(settings, fx, { onHome: menu, onAgain: play });
+  const g = new GameScreen(settings, fx, { onHome: menu, onAgain: play, onSnake: snake });
   show(g);
   // Ecrã sempre ligado enquanto se joga (inclui o ecrã final da partida).
+  keepAwake(true);
+  void g.start();
+}
+
+/** 🐍 Prémio: o jogo da cobra que come as letras por ordem. */
+function snake(): void {
+  const g = new SnakeScreen(settings, fx, { onHome: menu, onAgain: snake });
+  show(g);
   keepAwake(true);
   void g.start();
 }

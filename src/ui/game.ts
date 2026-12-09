@@ -818,16 +818,19 @@ export class GameScreen {
         sfx.tap();
         this.cb.onSnake();
       });
+      // Em baixo, grande e sempre à vista (mesmo com o cartão a fazer scroll): é o botão
+      // mais provável de ser carregado. "Jogar outra vez" deixa de ser o principal.
       prize = h('div', { class: 'prize' }, h('div', { class: 'prize-text', text: t.prizeText }), snake);
+      again.classList.remove('btn-primary');
     }
 
     const screen = h('div', { class: 'results' },
-      h('div', { class: 'results-card' },
+      h('div', { class: `results-card ${perfect ? 'has-prize' : ''}` },
         h('h2', { class: 'results-title', text: title }),
-        prize,
         h('div', { class: 'result-players' }, ...cards),
         h('p', { class: 'legend', text: t.lettersLegend }),
         h('div', { class: 'dialog-btns' }, again, home),
+        prize,
       ),
     );
     this.overlay.append(screen);

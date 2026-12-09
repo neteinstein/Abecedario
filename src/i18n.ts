@@ -93,7 +93,8 @@ const pt = {
   thatIs: (n: string) => `Isso é o “${n}”. Tenta outra vez!`,
   nowYou: 'Agora diz tu!',
   hintSpoken: (n: string) => `É o ${n}. Agora diz tu!`,
-  itIs: (n: string, w: string) => `É o ${n}, de ${w.toLowerCase()}.`,
+  /** Dito quando acerta: "Boa, acertaste! T de tartaruga." */
+  rightSpoken: (n: string, w: string) => `Boa, acertaste! ${n} de ${w.toLowerCase()}.`,
   thisIs: (n: string) => `Esta é o “${n}”.`,
   thisIsSpoken: (n: string, w: string) => `Esta letra é o ${n}, de ${w.toLowerCase()}. Vamos à próxima!`,
   // resultados
@@ -236,7 +237,7 @@ const en: Strings = {
   thatIs: (n) => `That’s “${n}”. Try again!`,
   nowYou: 'Now you say it!',
   hintSpoken: (n) => `It’s ${n}. Now you say it!`,
-  itIs: (n, w) => `It’s ${n}, for ${w.toLowerCase()}.`,
+  rightSpoken: (n, w) => `Well done, you got it! ${n} is for ${w.toLowerCase()}.`,
   thisIs: (n) => `This is “${n}”.`,
   thisIsSpoken: (n, w) => `This letter is ${n}, for ${w.toLowerCase()}. On to the next one!`,
   resultTitles: ['Keep practising!', 'Good!', 'Well done!', 'Fantastic!'],
@@ -374,7 +375,7 @@ const fr: Strings = {
   thatIs: (n) => `Ça, c’est « ${n} ». Réessaie !`,
   nowYou: 'À toi de le dire !',
   hintSpoken: (n) => `C’est la lettre ${n}. À toi de le dire !`,
-  itIs: (n, w) => `C’est la lettre ${n}, comme ${w.toLowerCase()}.`,
+  rightSpoken: (n, w) => `Bravo, c’est ça ! ${n} comme ${w.toLowerCase()}.`,
   thisIs: (n) => `C’est « ${n} ».`,
   thisIsSpoken: (n, w) => `C’est la lettre ${n}, comme ${w.toLowerCase()}. On passe à la suivante !`,
   resultTitles: ['Continue à t’entraîner !', 'Bien !', 'Très bien !', 'Fantastique !'],

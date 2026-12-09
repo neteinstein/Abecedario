@@ -389,7 +389,7 @@ export class GameScreen {
       for (const q of this.players) if (q !== p) q.avatar.react('shock', null, 1200);
       const l = byChar(this.target);
       this.showReveal(p, pts);
-      void this.advance(speak(`${spoken(l)}! ${pick(t.praise)} ${t.asIn(spoken(l), this.ex.word)}.`), 1400);
+      void this.advance(speak(t.rightSpoken(spoken(l), this.ex.word)), 1400);
       return;
     }
     // errou
@@ -595,7 +595,7 @@ export class GameScreen {
     window.setTimeout(() => this.letterCard?.classList.remove('good'), 900);
     this.setFeedback(`${pick(t.praise)} +${pts}`, 'good');
     this.showReveal(p, pts);
-    await this.advance(speak(`${pick(t.praise)} ${t.itIs(spoken(l), this.ex.word)}`), 1400);
+    await this.advance(speak(t.rightSpoken(spoken(l), this.ex.word)), 1400);
   }
 
   private async revealSay(): Promise<void> {

@@ -65,7 +65,7 @@ const PT: Letter[] = mk([
   { char: 'D', name: 'dê', words: w('Dado 🎲|Dinossauro 🦕|Dente 🦷|Dragão 🐉|Diamante 💎|Dálmata 🐕|Doce 🍬|Dedo ☝️|Donut 🍩|Disco 💿|Dois 2️⃣|Dez 🔟'), heard: ['d', 'de', 'dei', 'deh'] },
   { char: 'E', name: 'é', say: 'éh', words: w('Elefante 🐘|Estrela ⭐|Escova de dentes 🪥|Esquilo 🐿️|Escola 🏫|Espada 🗡️|Escada 🪜|Envelope ✉️|Enfermeira 🧑‍⚕️|Esqui 🎿|Égua 🐎|Espiga de milho 🌽'), heard: ['e', 'eh', 'he', 'ei'] },
   { char: 'F', name: 'efe', words: w('Foca 🦭|Flor 🌸|Formiga 🐜|Fogo 🔥|Foguetão 🚀|Fada 🧚|Flamingo 🦩|Fantasma 👻|Floresta 🌲|Feijão 🫘|Futebol ⚽|Frango 🍗'), heard: ['f', 'efe', 'ef', 'efi', 'e fe', 'fe'] },
-  { char: 'G', name: 'guê', say: 'gué', words: w('Gato 🐱|Girafa 🦒|Galinha 🐔|Gelado 🍦|Guitarra 🎸|Golfinho 🐬|Garfo 🍴|Gorila 🦍|Galo 🐓|Guarda-chuva ☂️|Gelo 🧊|Gafanhoto 🦗'), heard: ['g', 'gue', 'ge', 'je', 'gay', 'guei', 'jei'] },
+  { char: 'G', name: 'guê', say: 'ghé', words: w('Gato 🐱|Girafa 🦒|Galinha 🐔|Gelado 🍦|Guitarra 🎸|Golfinho 🐬|Garfo 🍴|Gorila 🦍|Galo 🐓|Guarda-chuva ☂️|Gelo 🧊|Gafanhoto 🦗'), heard: ['g', 'gue', 'ge', 'je', 'gay', 'guei', 'jei', 'ghe'] },
   { char: 'H', name: 'agá', words: w('Hipopótamo 🦛|Helicóptero 🚁|Hambúrguer 🍔|Hamster 🐹|Hospital 🏥|Herói 🦸|Hortelã 🌿|Hotel 🏨|Hóquei 🏒|Hora ⏰|Horta 🥕'), heard: ['h', 'aga', 'a ga', 'haga', 'ah ga', 'agar'] },
   { char: 'I', name: 'i', words: w('Ilha 🏝️|Igreja ⛪|Iogurte 🥛|Iate ⛵|Íman 🧲|Iguana 🦎|Ioiô 🪀|Inverno ❄️|Inseto 🐛|Impressora 🖨️|Isca 🪱'), heard: ['i', 'ih', 'hi', 'ii'] },
   { char: 'J', name: 'jota', words: w('Joaninha 🐞|Jacaré 🐊|Janela 🪟|Jardim 🌷|Jogo 🎮|Jipe 🚙|Jornal 📰|Joelho 🦵|Joia 💎|Javali 🐗|Judo 🥋|Jarra 🏺'), heard: ['j', 'jota', 'iota', 'yota', 'jotta', 'chota'] },

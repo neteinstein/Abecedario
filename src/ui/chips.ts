@@ -1,4 +1,4 @@
-import { byChar, display, spoken, type LetterCase } from '../letters';
+import { byChar, display, pickWord, spoken, type LetterCase } from '../letters';
 import type { LetterResult } from '../history';
 import { speak } from '../speech';
 import { t } from '../i18n';
@@ -19,7 +19,7 @@ export function letterChips(results: LetterResult[], letterCase: LetterCase = 'u
     b.style.setProperty('--k', String(i));
     b.addEventListener('click', () => {
       pulse(b, 'pop', 300);
-      void speak(`${t.asIn(spoken(l), l.word)}.`);
+      void speak(`${t.asIn(spoken(l), pickWord(l).word)}.`);
     });
     return b;
   }));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALPHABETS, LETTERS, LETTER_SETS, byChar, judgeSpeech, lettersIn, makeOptions, makeRounds, normalize, setAlphabet, spoken, type Lang } from '../src/letters';
+import { ALPHABETS, LETTERS, LETTER_SETS, byChar, judgeSpeech, letterIndex, lettersIn, pickWord, makeOptions, makeRounds, normalize, setAlphabet, spoken, type Lang } from '../src/letters';
 
 describe('abecedário', () => {
   it('tem as 26 letras por ordem', () => {
@@ -42,6 +42,22 @@ describe('abecedário', () => {
 
       it('cada palavra de exemplo começa pela sua letra', () => {
         for (const l of letters) expect(normalize(l.word)[0]).toBe(l.char.toLowerCase());
+      });
+
+      it('cada letra tem pelo menos 10 palavras diferentes, todas com a letra e um emoji', () => {
+        for (const l of letters) {
+          expect(l.words.length, `${lang} ${l.char}`).toBeGreaterThanOrEqual(10);
+          expect(new Set(l.words.map((x) => x.word)).size, `${lang} ${l.char} repetidas`).toBe(l.words.length);
+          for (const x of l.words) {
+            expect(x.word, `${lang} ${l.char}`).not.toBe('');
+            expect(x.emoji, `${lang} ${x.word}`).toMatch(/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u);
+            // Em inglês e francês há poucas palavras começadas por X: vale ter o X no meio (Fox, Taxi).
+            const n = normalize(x.word);
+            if (l.char === 'X' && lang !== 'pt') expect(n.includes('x'), `${lang} ${x.word}`).toBe(true);
+            else expect(n[0], `${lang} ${x.word}`).toBe(l.char.toLowerCase());
+            expect(letterIndex(x.word, l.char), `${lang} ${x.word}`).toBeGreaterThanOrEqual(0);
+          }
+        }
       });
     });
   }
@@ -151,5 +167,14 @@ describe('nome dito pela voz', () => {
   it('quem repete o que a voz disse acerta', () => {
     for (const l of LETTERS) expect(judgeSpeech([spoken(l)], l.char), l.char).toEqual({ kind: 'correct' });
     expect(judgeSpeech(['lê'], 'L')).toEqual({ kind: 'correct' });
+  });
+});
+
+describe('palavras de exemplo', () => {
+  it('pickWord varia e não repete a última', () => {
+    const l = byChar('B');
+    for (let k = 0; k < 50; k++) expect(pickWord(l, 'Bola').word).not.toBe('Bola');
+    const seen = new Set(Array.from({ length: 200 }, () => pickWord(l).word));
+    expect(seen.size).toBeGreaterThan(5);
   });
 });

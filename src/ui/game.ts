@@ -1,6 +1,6 @@
 import { Avatar, AVATAR_NAMES } from '../avatar';
 import { COLORS, applyColorVars, type PlayerColor } from '../colors';
-import { LETTER_SETS, byChar, display, judgeSpeech, makeOptions, makeRounds, shuffle, spoken } from '../letters';
+import { LETTER_SETS, byChar, display, judgeSpeech, letterIndex, makeOptions, makeRounds, pickWord, shuffle, spoken, type Example } from '../letters';
 import type { Settings, PlayerSetup } from '../settings';
 import { addSession, type LetterResult } from '../history';
 import { t } from '../i18n';
@@ -47,6 +47,13 @@ const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 const PARTY = ['🌟', '🎉', '⭐', '✨', '🥳'];
 
+/** "Bola" → "<b>B</b>ola"; "Fox" (X) → "Fo<b>x</b>". */
+function boldLetter(word: string, char: string): string {
+  const chars = [...word];
+  const i = Math.max(0, letterIndex(word, char));
+  return `${chars.slice(0, i).join('')}<b>${chars[i]}</b>${chars.slice(i + 1).join('')}`;
+}
+
 export class GameScreen {
   readonly el: HTMLDivElement;
   private readonly players: Player[];
@@ -56,6 +63,10 @@ export class GameScreen {
   private readonly pool: readonly string[];
   private i = -1;
   private target = '';
+  /** A palavra de exemplo desta ronda (varia de ronda para ronda). */
+  private ex: Example = { word: '', emoji: '' };
+  /** A última palavra que saiu para cada letra, para não repetir logo. */
+  private readonly lastWord = new Map<string, string>();
   private resolved = true;
   private mistakes = 0;
   private hintUsed = false;
@@ -252,6 +263,8 @@ export class GameScreen {
       return;
     }
     this.target = this.rounds[this.i];
+    this.ex = pickWord(byChar(this.target), this.lastWord.get(this.target));
+    this.lastWord.set(this.target, this.ex.word);
     this.resolved = false;
     this.mistakes = 0;
     this.hintUsed = false;
@@ -368,7 +381,7 @@ export class GameScreen {
       for (const q of this.players) if (q !== p) q.avatar.react('shock', null, 1200);
       const l = byChar(this.target);
       this.showReveal(p, pts);
-      void this.advance(speak(`${spoken(l)}! ${pick(t.praise)} ${t.asIn(spoken(l), l.word)}.`), 1400);
+      void this.advance(speak(`${spoken(l)}! ${pick(t.praise)} ${t.asIn(spoken(l), this.ex.word)}.`), 1400);
       return;
     }
     // errou
@@ -389,7 +402,7 @@ export class GameScreen {
         const l = byChar(this.target);
         this.showReveal(null, 0);
         sfx.sad();
-        void this.advance(speak(t.wasIt(spoken(l), l.word)), 1800);
+        void this.advance(speak(t.wasIt(spoken(l), this.ex.word)), 1800);
       } else void this.sayWrongLetter(wrongName);
       return;
     }
@@ -401,7 +414,7 @@ export class GameScreen {
       const l = byChar(this.target);
       this.showReveal(null, 0);
       sfx.sad();
-      void this.advance(speak(t.itsThis(spoken(l), l.word)), 1800);
+      void this.advance(speak(t.itsThis(spoken(l), this.ex.word)), 1800);
     } else {
       void this.sayWrongLetter(wrongName);
     }
@@ -553,7 +566,7 @@ export class GameScreen {
     window.setTimeout(() => this.letterCard?.classList.remove('good'), 900);
     this.setFeedback(`${pick(t.praise)} +${pts}`, 'good');
     this.showReveal(p, pts);
-    await this.advance(speak(`${pick(t.praise)} ${t.itIs(spoken(l), l.word)}`), 1400);
+    await this.advance(speak(`${pick(t.praise)} ${t.itIs(spoken(l), this.ex.word)}`), 1400);
   }
 
   private async revealSay(): Promise<void> {
@@ -573,7 +586,7 @@ export class GameScreen {
     this.letterName!.classList.add('shown');
     this.setFeedback(t.thisIs(l.name));
     this.showReveal(null, 0);
-    await this.advance(speak(t.thisIsSpoken(spoken(l), l.word)), 2000);
+    await this.advance(speak(t.thisIsSpoken(spoken(l), this.ex.word)), 2000);
   }
 
   // ------------------------------------------------------------------ pontos e efeitos
@@ -602,7 +615,7 @@ export class GameScreen {
     this.fx.stars(x, y, bonus ? 14 : 10);
     this.fx.splat(x, y, p.color.main, 12, 1.3);
     this.fx.ring(x, y, '#86efac', Math.max(r.width, r.height));
-    this.fx.emojis(x, y, [...PARTY, byChar(this.target).emoji], bonus ? 14 : 9, bonus ? 1.2 : 1);
+    this.fx.emojis(x, y, [...PARTY, this.ex.emoji], bonus ? 14 : 9, bonus ? 1.2 : 1);
     this.flash('good', p);
     this.stamp('✓', 'good', p);
     this.floatText(p, `+${pts}${bonus ? ' 🔥' : ''}`);
@@ -649,8 +662,8 @@ export class GameScreen {
     this.reveal.replaceChildren(
       h('div', { class: 'reveal-card' },
         h('div', { class: 'reveal-letter', text: display(l.char, 'mixed') }),
-        h('div', { class: 'reveal-emoji', text: l.emoji }),
-        h('div', { class: 'reveal-word', html: `<b>${l.word[0]}</b>${l.word.slice(1)}` }),
+        h('div', { class: 'reveal-emoji', text: this.ex.emoji }),
+        h('div', { class: 'reveal-word', html: boldLetter(this.ex.word, l.char) }),
         winner && this.race ? h('div', { class: 'reveal-who', text: `${t.player(winner.idx + 1)} +${pts}` }) : null,
       ),
     );

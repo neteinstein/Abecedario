@@ -61,7 +61,9 @@ Corre na **web**, no telemóvel, tablet ou computador (também instalável como 
 
 Fora do jogo, no menu:
 
-- 📖 **Explorar**: as 26 letras, cada uma com uma palavra de exemplo (B de Bola ⚽). Toca para ouvir.
+- 📖 **Explorar**: as 26 letras, cada uma com uma palavra de exemplo (B de Bola ⚽). Toca para ouvir; cada toque traz outra palavra.
+
+Cada letra tem **pelo menos 10 palavras de exemplo** com emoji (B de Bola ⚽, Banana 🍌, Baleia 🐋…), em cada língua; o jogo vai variando para a criança ver mais exemplos.
 - 📜 **Histórico**: as partidas jogadas **neste dispositivo**, com as letras certas e falhadas de cada jogador, um resumo por letra e as letras para treinar.
 
 **Línguas:** 🇵🇹 português de Portugal (principal), 🇬🇧 inglês e 🇫🇷 francês. Muda-se no topo do menu e muda os textos, a voz, o reconhecimento de voz, os nomes das letras e as palavras de exemplo.

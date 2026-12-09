@@ -1,4 +1,4 @@
-import { LETTERS, VOWELS, spoken } from '../letters';
+import { LETTERS, VOWELS, pickWord, spoken } from '../letters';
 import { sfx } from '../audio';
 import { speak } from '../speech';
 import { h, pulse } from './dom';
@@ -21,16 +21,24 @@ export class ExploreScreen {
     const song = h('button', { class: 'chip', html: `<span class="chip-emoji">🎶</span><span>${t.sayAll}</span>` });
     const grid = h('div', { class: 'explore-grid' });
     const cards = LETTERS.map((l, i) => {
+      const emoji = h('span', { class: 'ex-emoji', text: l.emoji });
+      const word = h('span', { class: 'ex-word', text: l.word });
       const b = h('button', { class: `explore-card ${VOWELS.has(l.char) ? 'vowel' : ''}` },
         h('span', { class: 'ex-letter', html: `${l.char}<small>${l.char.toLowerCase()}</small>` }),
-        h('span', { class: 'ex-emoji', text: l.emoji }),
-        h('span', { class: 'ex-word', text: l.word }),
+        emoji,
+        word,
       );
+      let shown = l.word;
       b.style.setProperty('--tc', TILE_COLORS[i % TILE_COLORS.length]);
       b.addEventListener('click', () => {
         sfx.tap();
         pulse(b, 'bounce', 600);
-        void speak(`${spoken(l)}. ${t.asIn(spoken(l), l.word)}.`);
+        // Cada toque mostra e diz outra palavra com esta letra.
+        const ex = pickWord(l, shown);
+        shown = ex.word;
+        emoji.textContent = ex.emoji;
+        word.textContent = ex.word;
+        void speak(`${spoken(l)}. ${t.asIn(spoken(l), ex.word)}.`);
       });
       grid.append(b);
       return b;

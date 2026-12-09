@@ -111,7 +111,7 @@ const pt = {
   // explorar
   alphabet: 'O abecedário',
   sayAll: 'Dizer todas',
-  exploreTip: 'Toca numa letra para a ouvir. As vogais têm uma estrela ⭐',
+  exploreTip: 'Toca numa letra para a ouvir: cada toque traz outra palavra. As vogais têm uma estrela ⭐',
   // histórico
   historyTitle: 'Histórico',
   historyEmpty: 'Ainda não há partidas. Joga uma e aparece aqui!',
@@ -251,7 +251,7 @@ const en: Strings = {
   menu: 'Menu',
   alphabet: 'The alphabet',
   sayAll: 'Say them all',
-  exploreTip: 'Tap a letter to hear it. Vowels have a star ⭐',
+  exploreTip: 'Tap a letter to hear it: each tap brings a new word. Vowels have a star ⭐',
   historyTitle: 'History',
   historyEmpty: 'No games yet. Play one and it shows up here!',
   historyTip: 'Games are only saved on this device.',
@@ -388,7 +388,7 @@ const fr: Strings = {
   menu: 'Menu',
   alphabet: 'L’alphabet',
   sayAll: 'Tout dire',
-  exploreTip: 'Touche une lettre pour l’écouter. Les voyelles ont une étoile ⭐',
+  exploreTip: 'Touche une lettre pour l’écouter : chaque toucher montre un autre mot. Les voyelles ont une étoile ⭐',
   historyTitle: 'Historique',
   historyEmpty: 'Pas encore de parties. Joue et elles apparaîtront ici !',
   historyTip: 'Les parties sont gardées seulement sur cet appareil.',

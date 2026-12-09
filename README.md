@@ -75,7 +75,7 @@ Tudo usa a **Web Speech API** do próprio browser; no Android é a voz e o recon
 - **falar**: `speechSynthesis` com uma voz `pt-PT` (ou `en-GB` / `fr-FR`). Quando o nome escrito de uma letra sai mal lido, a voz recebe outra grafia (o L é “ele” no ecrã, mas a voz diz “élê”, senão lia o pronome “ele”);
 - **ouvir**: `SpeechRecognition` na mesma língua. Todas as alternativas do reconhecedor são comparadas com uma tabela de formas como cada letra pode ser ouvida (`src/letters.ts`). A tabela inclui manhas do português de Portugal: por exemplo, a palavra “e” sem acento lê-se [i], por isso o reconhecedor escreve “e” quando a criança diz I.
 
-Funciona melhor no **Chrome para Android**. O reconhecimento de voz do Chrome pode precisar de internet.
+Funciona melhor no **Chrome para Android**. O reconhecimento de voz do Chrome pode precisar de internet. Alguns browsers (por exemplo o Brave) têm a API mas não o serviço de reconhecimento, e respondem sempre com erro de rede: aí o jogo tenta uma segunda vez e depois passa a ser um adulto a confirmar (o 🎤 continua lá para tentar outra vez).
 
 ## Desenvolvimento
 

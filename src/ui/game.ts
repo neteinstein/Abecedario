@@ -76,6 +76,11 @@ export class GameScreen {
   private ended = false;
   private listening = false;
   private unknowns = 0;
+  /** Carregou no 🎤 enquanto já ouvia: recomeça a ouvir em vez de parar. */
+  private relisten = false;
+  /** Erros de rede seguidos do reconhecimento de voz; ao 2.º passa a confirmar um adulto. */
+  private netErrors = 0;
+  private micBroken = false;
   private manual: boolean;
 
   // elementos
@@ -190,9 +195,12 @@ export class GameScreen {
     this.heard = h('div', { class: 'heard' });
 
     this.micBtn = h('button', { class: 'mic-btn', attrs: { 'aria-label': t.tapAndSay } });
+    // O 🎤 quer dizer sempre "ouve-me agora": se já estava a ouvir, recomeça (não pára).
     this.micBtn.addEventListener('click', () => {
-      if (this.listening) stopListening();
-      else void this.startListening();
+      if (this.listening) {
+        this.relisten = true;
+        stopListening();
+      } else void this.startListening();
     });
 
     const hint = h('button', { class: 'chip', html: `<span class="chip-emoji">💡</span><span>${t.hint}</span>` });
@@ -449,8 +457,8 @@ export class GameScreen {
     this.letterName!.textContent = '';
     this.letterName!.classList.remove('shown');
     this.heard!.textContent = '';
-    this.setFeedback(this.manual ? t.sayOutLoudAdult : t.whatLetter);
-    this.manualRow!.classList.toggle('big', this.manual);
+    this.setFeedback(this.manual || this.micBroken ? t.sayOutLoudAdult : t.whatLetter);
+    this.manualRow!.classList.toggle('big', this.manual || this.micBroken);
     this.setMic(this.manual ? 'off' : 'idle');
 
     if (this.turns) await this.beginTurn();
@@ -458,7 +466,8 @@ export class GameScreen {
       await this.beginTurn();
       await sleep(400);
     }
-    if (token === this.roundToken && !this.manual && !this.paused) void this.startListening();
+    // Com o reconhecimento avariado não começa a ouvir sozinho (o 🎤 continua lá para tentar).
+    if (token === this.roundToken && !this.manual && !this.micBroken && !this.paused) void this.startListening();
   }
 
   private setMic(state: 'idle' | 'listening' | 'off'): void {
@@ -487,9 +496,20 @@ export class GameScreen {
       if (token === this.roundToken) this.heard!.textContent = `“${t}”`;
     });
     this.listening = false;
+    const relisten = this.relisten;
+    this.relisten = false;
     if (token !== this.roundToken || this.resolved || this.ended) return;
     this.setMic('idle');
     if (this.paused) return;
+    if (!res.ok && res.reason === 'aborted' && relisten) {
+      void this.startListening();
+      return;
+    }
+    if (res.ok && this.micBroken) {
+      this.micBroken = false;
+      this.manualRow!.classList.remove('big');
+    }
+    if (res.ok) this.netErrors = 0;
 
     if (!res.ok) {
       if (res.reason === 'denied' || res.reason === 'unsupported') {
@@ -498,6 +518,15 @@ export class GameScreen {
         this.manualRow!.classList.add('big');
         this.setFeedback(t.noMicAccess, 'bad');
       } else if (res.reason === 'network') {
+        // Às vezes é só um soluço: tenta mais uma vez sozinho antes de desistir.
+        if (++this.netErrors === 1) {
+          this.setFeedback(t.micRetrying);
+          await sleep(700);
+          if (token === this.roundToken && !this.resolved && !this.paused && !this.ended) void this.startListening();
+          return;
+        }
+        this.micBroken = true;
+        this.manualRow!.classList.add('big');
         this.setFeedback(t.micNeedsNet, 'bad');
       } else if (res.reason !== 'aborted') {
         this.setFeedback(t.tapMic);

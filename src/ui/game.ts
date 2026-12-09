@@ -86,9 +86,6 @@ export class GameScreen {
   private readonly pickBox = h('div', { class: 'pick-box' });
   private readonly sayBox = h('div', { class: 'say-box' });
   private replayBtn!: HTMLButtonElement;
-  private earBtn?: HTMLButtonElement;
-  /** Nesta ronda de "ouve e escolhe" já se carregou no botão para ouvir a letra? */
-  private listened = false;
 
   constructor(
     private readonly s: Settings,
@@ -169,8 +166,7 @@ export class GameScreen {
     // Uma só grelha, partilhada à vez pelos jogadores (fora da corrida).
     this.soloGrid = h('div', { class: 'grid' });
     for (const p of this.players) p.grid = this.soloGrid;
-    const ear = h('button', { class: 'listen-btn' });
-    this.earBtn = ear;
+    const ear = h('button', { class: 'listen-btn', html: `<span class="big-emoji">🔊</span><span>${t.listenAgain}</span>` });
     ear.addEventListener('click', () => this.replay());
     applyColorVars(this.stage, this.players[0].color);
     this.pickBox.append(h('div', { class: 'prompt' }, ear), this.soloGrid);
@@ -333,31 +329,21 @@ export class GameScreen {
       if (token !== this.roundToken || this.ended) return;
       this.renderTiles(this.current(), options);
     }
-    // Não diz a letra sozinho: o botão começa em silêncio e a criança carrega para ouvir.
-    this.setHeard(false);
+    // Diz logo a letra; o botão 🔊 serve para a ouvir outra vez.
+    this.prompt();
   }
 
-  /** Botões de som: 🔇 "Ouvir a letra" até se carregar, depois 🔊 "Ouvir outra vez". */
-  private setHeard(heard: boolean): void {
-    this.listened = heard;
-    const label = heard ? t.listenAgain : t.listenLetter;
-    this.replayBtn.innerHTML = heard ? ICONS.soundOn : ICONS.soundOff;
-    this.replayBtn.setAttribute('aria-label', label);
-    this.replayBtn.classList.toggle('muted', !heard);
-    if (this.earBtn) {
-      this.earBtn.innerHTML = `<span class="big-emoji">${heard ? '🔊' : '🔇'}</span><span>${label}</span>`;
-      this.earBtn.classList.toggle('muted', !heard);
-    }
+  /** Pergunta pela letra desta ronda ("Onde está o bê?"). */
+  private prompt(): void {
+    if (this.resolved || this.paused || this.ended) return;
+    void speak(pick(t.prompts(spoken(byChar(this.target)))));
   }
 
-  /** Carregou no botão de som: a primeira vez diz a pergunta, depois a letra devagar. */
+  /** Carregou no botão de som: repete a letra, devagar. */
   private replay(): void {
     if (this.resolved || this.paused || this.kind() !== 'ouvir') return;
     sfx.tap();
-    const n = spoken(byChar(this.target));
-    if (this.listened) void speak(t.theLetter(n), 0.8);
-    else void speak(pick(t.prompts(n)));
-    this.setHeard(true);
+    void speak(t.theLetter(spoken(byChar(this.target))), 0.8);
   }
 
   private renderTiles(p: Player, letters: string[]): void {
@@ -699,7 +685,8 @@ export class GameScreen {
       this.paused = false;
       sfx.tap();
       if (this.resolved) return;
-      if (this.kind() === 'dizer' && !this.manual) void this.startListening();
+      if (this.kind() === 'ouvir') this.prompt();
+      else if (!this.manual) void this.startListening();
     });
     quit.addEventListener('click', () => {
       sfx.tap();

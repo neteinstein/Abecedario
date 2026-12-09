@@ -17,6 +17,9 @@ interface Cell {
   x: number;
   y: number;
 }
+interface Food extends Cell {
+  i: number;
+}
 
 const COLS = 12;
 const ROWS = 12;
@@ -43,15 +46,44 @@ const SONG: [number, number][] = [
   [10, 2], [8, 1], [7, 2], [3, 3], // W X Y Z
 ];
 const BEAT_MS = 560;
+const POINTS_PER_LETTER = 10;
+/** O recorde agora são pontos (antes eram letras): chave nova. */
+const BEST_KEY = 'abecedario.snake.best-points';
+/** O último nível tem o abecedário todo no tabuleiro. */
+const MAX_LEVEL = 26;
 
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
 const colorOf = (i: number) => COLORS[i % COLORS.length];
 
+/** Tira os emojis de um texto antes de o dar à voz. */
+const noEmoji = (s: string) => s.replace(/\s*\p{Extended_Pictographic}/gu, '').trim();
+
+/** O recorde (pontos) fica guardado neste dispositivo. */
+function loadBest(): number {
+  try {
+    return Number(localStorage.getItem(BEST_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveBest(n: number): void {
+  try {
+    if (n > loadBest()) localStorage.setItem(BEST_KEY, String(n));
+  } catch {
+    /* sem armazenamento */
+  }
+}
+
 /**
  * 🐍 Prémio por acertar todas as letras: a cobra come as letras por ordem alfabética e a
- * voz diz cada uma. Sem paredes (sai de um lado, entra do outro) e sem perder: é um prémio.
- * No fim rebentam bombas de confetis e canta-se o abecedário.
+ * voz diz cada uma. Bater na parede ou na própria cauda acaba o jogo e mostra os pontos.
+ *
+ * Níveis: no nível 1 aparece uma letra de cada vez; no nível 2 aparecem 2 e é preciso
+ * comê-las pela ordem certa (comer a errada também faz perder); no 3 aparecem 3, e assim
+ * por diante até ao nível 26, com o abecedário todo no tabuleiro. Acabar um nível rebenta
+ * bombas de confetis e canta o abecedário; ganhar o último mostra um troféu gigante.
  */
 export class SnakeScreen {
   readonly el: HTMLDivElement;
@@ -59,22 +91,34 @@ export class SnakeScreen {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly wrap: HTMLElement;
   private readonly msg: HTMLElement;
+  private readonly msgBig: HTMLElement;
   private readonly strip: HTMLElement[];
   private readonly nextEl: HTMLElement;
+  private readonly titleEl: HTMLElement;
+  private readonly scoreEl: HTMLElement;
 
   private snake: Cell[] = [];
   private prev: Cell[] = [];
   private dir: Dir = 'right';
   private queue: Dir[] = [];
-  private food: Cell = { x: 0, y: 0 };
+  /** As letras no tabuleiro (`i` é a posição no abecedário). */
+  private foods: Food[] = [];
   private eaten = 0;
+  private level = 1;
+  private score = 0;
+  /** Os pontos com que se começou este nível (para o tentar outra vez). */
+  private levelStartScore = 0;
   private running = false;
+  /** O nível acabou (bateu ou comeu tudo): a cobra já não se mexe. */
+  private over = false;
   private dead = false;
+  /** Muda a cada nível: as canções e esperas de um nível antigo param. */
+  private run = 0;
+  private overlay: HTMLElement | null = null;
   private timer = 0;
   private raf = 0;
   private lastTick = 0;
   private interval = 430;
-  private lastOuch = 0;
   private size = 0;
   private dpr = 1;
   private swipe: { x: number; y: number; id: number } | null = null;
@@ -101,12 +145,16 @@ export class SnakeScreen {
       return sp;
     });
     this.nextEl = h('span', { class: 'snake-next-letter' });
+    this.titleEl = h('span', { class: 'snake-level' });
+    this.scoreEl = h('span', { class: 'snake-score' });
 
     this.canvas = h('canvas', { class: 'snake-board' });
     this.ctx = this.canvas.getContext('2d')!;
+    this.msgBig = h('div', { class: 'snake-msg-big' });
     this.msg = h('div', { class: 'snake-msg' },
-      h('div', { class: 'snake-msg-big', text: t.snakeIntro }),
+      this.msgBig,
       h('div', { class: 'snake-msg-small', text: t.snakeHow }),
+      h('div', { class: 'snake-msg-start', text: t.snakeStart }),
     );
     this.wrap = h('div', { class: 'snake-wrap' }, this.canvas, this.msg);
 
@@ -121,7 +169,11 @@ export class SnakeScreen {
     }
 
     this.el.append(
-      h('div', { class: 'topbar' }, home, h('h2', { class: 'snake-title', text: `🐍 ${t.snakeTitle}` }), h('div', { class: 'snake-next' }, h('span', { text: t.snakeNext }), this.nextEl)),
+      h('div', { class: 'topbar' },
+        home,
+        h('h2', { class: 'snake-title' }, h('span', { text: '🐍' }), this.titleEl, this.scoreEl),
+        h('div', { class: 'snake-next' }, h('span', { text: t.snakeNext }), this.nextEl),
+      ),
       h('div', { class: 'snake-strip' }, ...this.strip),
       this.wrap,
       pad,
@@ -153,8 +205,31 @@ export class SnakeScreen {
   async start(): Promise<void> {
     this.resize();
     this.raf = requestAnimationFrame(this.frame);
-    await Promise.all([speak(t.snakeIntro), sleep(2200)]);
-    if (!this.dead && !this.running) this.go();
+    await this.startLevel(1, 0);
+  }
+
+  /** Começa (ou recomeça) um nível: cobra pequena no meio, à espera de uma seta. */
+  private async startLevel(level: number, score: number): Promise<void> {
+    const run = ++this.run;
+    window.clearTimeout(this.timer);
+    stopSpeaking();
+    this.overlay?.remove();
+    this.overlay = null;
+    this.fx.clear();
+    this.level = level;
+    this.score = score;
+    this.levelStartScore = score;
+    this.running = false;
+    this.over = false;
+    this.reset();
+    this.updateScore();
+    const intro = level === 1 ? t.snakeIntro : t.snakeLevelIntro(level);
+    this.msgBig.textContent = intro;
+    this.msg.classList.remove('hidden');
+    pulse(this.msg, 'pop', 400);
+    // Só começa a andar quando se toca numa seta (com paredes, convém estar pronto).
+    await speak(level === 1 ? intro : `${t.snakeLevel(level)}! ${intro}`);
+    if (run === this.run && !this.dead && !this.running && !this.over) void speak(t.snakeStart);
   }
 
   private show(c: string): string {
@@ -168,12 +243,18 @@ export class SnakeScreen {
     this.dir = 'right';
     this.queue = [];
     this.eaten = 0;
-    this.placeFood();
+    this.foods = [];
+    this.placeFoods();
     this.updateStrip();
   }
 
+  private updateScore(): void {
+    this.titleEl.textContent = t.snakeLevel(this.level);
+    this.scoreEl.textContent = `⭐ ${this.score}`;
+  }
+
   private go(): void {
-    if (this.running || this.dead || this.eaten >= LETTERS.length) return;
+    if (this.running || this.dead || this.over) return;
     this.running = true;
     this.msg.classList.add('hidden');
     this.lastTick = performance.now();
@@ -181,30 +262,39 @@ export class SnakeScreen {
   }
 
   private schedule(): void {
-    // Começa devagar e acelera um bocadinho a cada letra.
-    this.interval = Math.max(240, 430 - this.eaten * 7);
+    // Começa devagar e acelera um bocadinho a cada letra (e a cada nível).
+    this.interval = Math.max(220, 430 - (this.level - 1) * 8 - this.eaten * 7);
     this.timer = window.setTimeout(() => this.tick(), this.interval);
   }
 
   private turn(d: Dir): void {
-    if (this.dead || this.eaten >= LETTERS.length) return;
+    if (this.dead || this.over) return;
     const last = this.queue.length ? this.queue[this.queue.length - 1] : this.dir;
     if (d !== last && d !== OPPOSITE[last] && this.queue.length < 2) this.queue.push(d);
     if (!this.running) this.go();
   }
 
-  private placeFood(): void {
+  /** Põe no tabuleiro as próximas letras, até haver tantas como o número do nível. */
+  private placeFoods(): void {
     const head = this.snake[0];
-    const free: Cell[] = [];
-    for (let x = 0; x < COLS; x++)
-      for (let y = 0; y < ROWS; y++) {
-        const c = { x, y };
-        if (this.snake.some((s) => same(s, c))) continue;
-        // Nem colada à cabeça nem logo à frente dela.
-        if (Math.abs(x - head.x) + Math.abs(y - head.y) < 3) continue;
-        free.push(c);
-      }
-    this.food = free[Math.floor(Math.random() * free.length)] ?? { x: 0, y: 0 };
+    const taken = (c: Cell) => this.snake.some((s) => same(s, c)) || this.foods.some((f) => same(f, c));
+    let nextIdx = this.eaten + this.foods.length;
+    while (this.foods.length < this.level && nextIdx < LETTERS.length) {
+      const free: Cell[] = [];
+      const near: Cell[] = [];
+      for (let x = 0; x < COLS; x++)
+        for (let y = 0; y < ROWS; y++) {
+          const c = { x, y };
+          if (taken(c)) continue;
+          // Nem colada à cabeça nem logo à frente dela.
+          if (Math.abs(x - head.x) + Math.abs(y - head.y) < 3) near.push(c);
+          else free.push(c);
+        }
+      const pool = free.length ? free : near;
+      if (!pool.length) break;
+      const c = pool[Math.floor(Math.random() * pool.length)];
+      this.foods.push({ ...c, i: nextIdx++ });
+    }
   }
 
   private tick(): void {
@@ -217,37 +307,128 @@ export class SnakeScreen {
     if (next) this.dir = next;
     const head = this.snake[0];
     const st = STEP[this.dir];
-    const nh = { x: (head.x + st.x + COLS) % COLS, y: (head.y + st.y + ROWS) % ROWS };
+    const nh = { x: head.x + st.x, y: head.y + st.y };
+    if (nh.x < 0 || nh.y < 0 || nh.x >= COLS || nh.y >= ROWS) {
+      void this.lose('wall');
+      return;
+    }
+    const food = this.foods.find((f) => same(f, nh));
+    // A ponta da cauda sai do sítio neste passo (a não ser que coma), por isso não conta.
+    const body = food ? this.snake : this.snake.slice(0, -1);
+    if (body.some((c) => same(c, nh))) {
+      void this.lose('tail');
+      return;
+    }
     this.prev = this.snake.map((c) => ({ ...c }));
-    const eat = same(nh, this.food);
     this.snake.unshift(nh);
-    if (!eat) this.snake.pop();
+    if (!food) this.snake.pop();
     this.lastTick = performance.now();
 
-    // Bater em si própria não faz perder (é um prémio): só um "ai!".
-    if (this.snake.slice(1).some((c) => same(c, nh))) this.ouch();
-
-    if (eat) this.eat();
+    if (food && food.i !== this.eaten) {
+      void this.lose('wrong', food.i);
+      return;
+    }
+    if (food) this.eat(food);
     if (this.running) this.schedule();
   }
 
-  private ouch(): void {
-    const now = performance.now();
-    if (now - this.lastOuch < 1200) return;
-    this.lastOuch = now;
+  /** Bateu na parede, na cauda ou comeu a letra errada: o jogo acaba e mostra os pontos. */
+  private async lose(why: 'wall' | 'tail' | 'wrong', wrongIdx = -1): Promise<void> {
+    const run = this.run;
+    this.running = false;
+    this.over = true;
+    window.clearTimeout(this.timer);
+    if (why !== 'wrong') this.prev = this.snake.map((c) => ({ ...c }));
     sfx.boing();
-    vibrate(40);
-    pulse(this.wrap, 'shake', 400);
+    sfx.wrong();
+    vibrate([60, 40, 120]);
+    pulse(this.wrap, 'shake', 450);
+    const p = this.toScreen(this.snake[0]);
+    this.fx.splat(p.x, p.y, '#ef4444', 12, 1.2);
+    this.fx.emojis(p.x, p.y, why === 'wrong' ? ['❌', '😵'] : ['💥', '😵'], 3, 0.6);
+    if (why === 'wrong') this.foods = this.foods.filter((f) => f.i !== wrongIdx);
+
+    const best = loadBest();
+    const record = this.score > best;
+    if (record) saveBest(this.score);
+    const right = LETTERS[this.eaten];
+    const title = why === 'wall' ? t.snakeWall : why === 'tail' ? t.snakeBit : t.snakeWrong;
+    const detail = why === 'wrong' ? t.snakeWrongWas(right.name) : t.snakeAte(this.eaten);
+    const detailSpoken = why === 'wrong' ? t.snakeWrongWas(spoken(right)) : t.snakeAte(this.eaten);
+
+    await sleep(900);
+    if (this.dead || run !== this.run) return;
+    sfx.sad();
+    const row = LETTERS.slice(0, this.eaten).map((l, i) => {
+      const sp = h('span', { class: 'song-chip sung', text: this.show(l.char) });
+      sp.style.setProperty('--lc', colorOf(i));
+      return sp;
+    });
+    const btns: HTMLButtonElement[] = [];
+    if (this.level > 1) {
+      const retry = h('button', { class: 'btn btn-primary', html: `${ICONS.again}<span>${t.snakeRetry(this.level)}</span>` });
+      retry.addEventListener('click', () => {
+        sfx.tap();
+        void this.startLevel(this.level, this.levelStartScore);
+      });
+      const restart = h('button', { class: 'btn', html: `<span>🐍</span><span>${t.snakeFromStart}</span>` });
+      restart.addEventListener('click', () => {
+        sfx.tap();
+        this.cb.onAgain();
+      });
+      btns.push(retry, restart);
+    } else {
+      const again = h('button', { class: 'btn btn-primary', html: `${ICONS.again}<span>${t.playAgain}</span>` });
+      again.addEventListener('click', () => {
+        sfx.tap();
+        void this.startLevel(1, 0);
+      });
+      btns.push(again);
+    }
+    btns.push(this.homeBtn());
+    this.showOverlay(h('div', { class: 'results snake-over' },
+      h('div', { class: 'results-card' },
+        h('h2', { class: 'results-title', text: `${why === 'wrong' ? '❌' : '💥'} ${title}` }),
+        h('p', { class: 'snake-ate', text: detail }),
+        h('div', { class: 'snake-points', html: `<b>${this.score}</b> ${t.points}` }),
+        h('p', { class: 'snake-ate', text: `${t.snakeLevel(this.level)} · ${t.snakeAte(this.eaten)}` }),
+        row.length ? h('div', { class: 'song-row' }, ...row) : null,
+        h('p', { class: `snake-best ${record ? 'new' : ''}`, text: record ? t.snakeNewBest : t.snakeBest(best) }),
+        h('div', { class: 'dialog-btns' }, ...btns),
+      ),
+    ));
+    if (record && this.score > 0) this.fx.confetti(CONFETTI, 2000);
+    const recordSaid = record && this.score > 0 ? ` ${noEmoji(t.snakeNewBest)}` : '';
+    void speak(`${title} ${detailSpoken} ${t.youScored(this.score)}${recordSaid}`);
   }
 
-  private eat(): void {
+  private homeBtn(): HTMLButtonElement {
+    const home = h('button', { class: 'btn', html: `${ICONS.home}<span>${t.menu}</span>` });
+    home.addEventListener('click', () => {
+      sfx.tap();
+      this.cb.onHome();
+    });
+    return home;
+  }
+
+  private showOverlay(o: HTMLElement): void {
+    this.overlay?.remove();
+    this.overlay = o;
+    this.el.append(o);
+  }
+
+  private eat(food: Food): void {
     const i = this.eaten;
     const l = LETTERS[i];
     this.eaten++;
+    this.foods = this.foods.filter((f) => f !== food);
+    this.score += POINTS_PER_LETTER * this.level;
+    this.updateScore();
+    pulse(this.scoreEl, 'pop', 300);
     sfx.chomp(i);
     vibrate(25);
     void speak(spoken(l), 1);
-    const p = this.toScreen(this.food);
+    const p = this.toScreen(food);
     this.fx.stars(p.x, p.y, 8);
     this.fx.splat(p.x, p.y, colorOf(i), 10, 1.1);
     this.fx.emojis(p.x, p.y, [l.emoji, '⭐'], 4, 0.7);
@@ -255,8 +436,10 @@ export class SnakeScreen {
     pulse(this.strip[i], 'pop', 400);
     if (this.eaten >= LETTERS.length) {
       this.running = false;
-      void this.win();
-    } else this.placeFood();
+      this.over = true;
+      saveBest(this.score);
+      void (this.level >= MAX_LEVEL ? this.wonGame() : this.levelDone());
+    } else this.placeFoods();
   }
 
   private updateStrip(): void {
@@ -312,20 +495,20 @@ export class SnakeScreen {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // a letra para comer, a saltitar
-    if (this.eaten < LETTERS.length) {
-      const bob = Math.sin(now / 220) * 0.06;
-      const fx = (this.food.x + 0.5) * cs;
-      const fy = (this.food.y + 0.5) * cs;
+    // as letras para comer, a saltitar
+    for (const f of this.foods) {
+      const bob = Math.sin(now / 220 + f.i) * 0.06;
+      const fx = (f.x + 0.5) * cs;
+      const fy = (f.y + 0.5) * cs;
       ctx.fillStyle = 'rgba(255,255,255,0.25)';
       ctx.beginPath();
       ctx.arc(fx, fy, cs * (0.56 + bob), 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = colorOf(this.eaten);
+      ctx.fillStyle = colorOf(f.i);
       ctx.beginPath();
       ctx.arc(fx, fy, cs * (0.46 + bob), 0, Math.PI * 2);
       ctx.fill();
-      this.letter(this.show(LETTERS[this.eaten].char), fx, fy, cs * 0.62);
+      this.letter(this.show(LETTERS[f.i].char), fx, fy, cs * 0.62);
     }
 
     // a cobra (desliza de uma casa para a outra entre passos)
@@ -340,8 +523,8 @@ export class SnakeScreen {
     const n = this.snake.length;
     for (let i = n - 1; i >= 1; i--) {
       const { x, y } = pos(i);
-      // Os segmentos logo atrás da cabeça levam as letras comidas (a mais recente primeiro).
-      const li = this.eaten - i;
+      // Os segmentos logo atrás da cabeça levam as letras comidas, por ordem: A, B, C…
+      const li = i - 1 < this.eaten ? i - 1 : -1;
       ctx.fillStyle = li >= 0 ? colorOf(li) : i % 2 ? BODY : BODY_DARK;
       ctx.beginPath();
       ctx.arc(x, y, cs * 0.45, 0, Math.PI * 2);
@@ -408,49 +591,52 @@ export class SnakeScreen {
 
   // ------------------------------------------------------------------ vitória
 
-  /** Comeu o abecedário todo: bombas de confetis e a canção do abecedário. */
-  private async win(): Promise<void> {
+  /** Comeu o abecedário todo neste nível: bombas de confetis, a canção e o nível seguinte. */
+  private async levelDone(): Promise<void> {
+    const run = this.run;
+    const level = this.level;
     window.clearTimeout(this.timer);
     sfx.win();
-    void speak(t.snakeDone);
+    void speak(`${t.snakeLevelDone(level)} ${t.snakeDone}`);
     this.fx.confetti(CONFETTI, 9000);
     for (let i = 0; i < 6; i++) {
-      if (this.dead) return;
+      if (this.dead || run !== this.run) return;
       this.bomb();
       await sleep(380);
     }
-    await sleep(900);
-    if (this.dead) return;
+    await sleep(700);
+    if (this.dead || run !== this.run) return;
 
-    // A canção: cada letra aparece grande enquanto se canta.
+    // A canção: cada letra aparece grande enquanto se canta. O botão do nível seguinte
+    // aparece logo, para quem não quiser esperar pelo fim.
     const big = h('div', { class: 'song-letter' });
     const row = LETTERS.map((l, i) => {
       const sp = h('span', { class: 'song-chip', text: this.show(l.char) });
       sp.style.setProperty('--lc', colorOf(i));
       return sp;
     });
-    const again = h('button', { class: 'btn btn-primary', html: `${ICONS.again}<span>${t.playAgain}</span>` });
-    const home = h('button', { class: 'btn', html: `${ICONS.home}<span>${t.menu}</span>` });
-    again.addEventListener('click', () => {
+    const next = h('button', { class: 'btn btn-primary next-level', html: `<span>${t.snakeLevel(level + 1)}</span>${ICONS.play}` });
+    next.addEventListener('click', () => {
       sfx.tap();
-      this.cb.onAgain();
+      void this.startLevel(level + 1, this.score);
     });
-    home.addEventListener('click', () => {
-      sfx.tap();
-      this.cb.onHome();
-    });
-    const btns = h('div', { class: 'dialog-btns song-btns' }, again, home);
-    btns.hidden = true;
-    const title = h('h2', { class: 'song-title', text: `🎶 ${t.snakeSing}` });
-    const overlay = h('div', { class: 'snake-song' },
-      h('div', { class: 'song-card' }, title, big, h('div', { class: 'song-row' }, ...row), btns),
-    );
-    this.el.append(overlay);
+    const title = h('h2', { class: 'song-title', text: `🎉 ${t.snakeLevelDone(level)}` });
+    this.showOverlay(h('div', { class: 'snake-song' },
+      h('div', { class: 'song-card' },
+        title,
+        h('div', { class: 'snake-points small', html: `<b>${this.score}</b> ${t.points}` }),
+        big,
+        h('div', { class: 'song-row' }, ...row),
+        h('div', { class: 'dialog-btns song-btns' }, next, this.homeBtn()),
+      ),
+    ));
     await speak(t.snakeSing);
+    if (this.dead || run !== this.run) return;
+    title.textContent = `🎶 ${t.snakeSing}`;
     await sleep(300);
 
     for (let i = 0; i < LETTERS.length; i++) {
-      if (this.dead) return;
+      if (this.dead || run !== this.run) return;
       const [semi, beats] = SONG[i];
       const l = LETTERS[i];
       big.textContent = display(l.char, 'mixed');
@@ -463,16 +649,40 @@ export class SnakeScreen {
       if (i % 7 === 6) this.bomb(false);
       await sleep(beats * BEAT_MS);
     }
-    if (this.dead) return;
+    if (this.dead || run !== this.run) return;
     big.textContent = '🏆';
     big.style.setProperty('--lc', '#facc15');
     pulse(big, 'sing', 600);
-    title.textContent = `🎉 ${t.snakeDone}`;
-    for (let i = 0; i < 4; i++) window.setTimeout(() => !this.dead && this.bomb(), i * 250);
-    this.fx.confetti(CONFETTI, 4000);
+    title.textContent = `🎉 ${t.snakeLevelDone(level)}`;
+    for (let i = 0; i < 4; i++) window.setTimeout(() => !this.dead && run === this.run && this.bomb(), i * 250);
     sfx.win();
-    btns.hidden = false;
-    void speak(t.snakeDone);
+    pulse(next, 'pop', 400);
+    void speak(t.snakeNextLevelSpoken(level + 1));
+  }
+
+  /** Ganhou o último nível (o abecedário todo de uma vez): troféu gigante. */
+  private async wonGame(): Promise<void> {
+    const run = this.run;
+    window.clearTimeout(this.timer);
+    sfx.win();
+    this.fx.confetti(CONFETTI, 12000);
+    const again = h('button', { class: 'btn btn-primary', html: `${ICONS.again}<span>${t.playAgain}</span>` });
+    again.addEventListener('click', () => {
+      sfx.tap();
+      this.cb.onAgain();
+    });
+    this.showOverlay(h('div', { class: 'snake-song snake-won' },
+      h('div', { class: 'won-trophy', text: '🏆' }),
+      h('h2', { class: 'won-title', text: t.snakeWonGame }),
+      h('div', { class: 'snake-points', html: `<b>${this.score}</b> ${t.points}` }),
+      h('div', { class: 'dialog-btns' }, again, this.homeBtn()),
+    ));
+    void speak(`${t.snakeWonGame} ${t.youScored(this.score)}`);
+    for (let i = 0; i < 10; i++) {
+      if (this.dead || run !== this.run) return;
+      this.bomb();
+      await sleep(400);
+    }
   }
 
   /** Uma bomba de confetis num sítio ao acaso do ecrã. */

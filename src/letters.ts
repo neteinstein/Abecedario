@@ -13,7 +13,8 @@ export interface Letter {
   name: string;
   /**
    * Como a voz do telemóvel a deve dizer, quando o nome escrito sai mal lido
-   * (ex.: "ele" lê-se como o pronome; dizemos "élê"). Sem isto, a voz diz o `name`.
+   * (ex.: "ele" lê-se como o pronome, por isso dizemos "élê"; "á" sozinho lê-se
+   * "a com acento agudo", por isso dizemos "áh"). Sem isto, a voz diz o `name`.
    */
   say?: string;
   /** Palavra de exemplo e o respetivo emoji. */
@@ -24,21 +25,21 @@ export interface Letter {
 }
 
 const PT: Letter[] = [
-  { char: 'A', name: 'á', word: 'Abelha', emoji: '🐝', heard: ['a', 'ah', 'ha', 'aa'] },
+  { char: 'A', name: 'á', say: 'áh', word: 'Abelha', emoji: '🐝', heard: ['a', 'ah', 'ha', 'aa'] },
   { char: 'B', name: 'bê', word: 'Bola', emoji: '⚽', heard: ['b', 'be', 'bem', 'bebe', 'beh'] },
   { char: 'C', name: 'cê', word: 'Cão', emoji: '🐶', heard: ['c', 'ce', 'se', 'sei', 'seh', 'cee'] },
   { char: 'D', name: 'dê', word: 'Dado', emoji: '🎲', heard: ['d', 'de', 'dei', 'deh'] },
-  { char: 'E', name: 'é', word: 'Elefante', emoji: '🐘', heard: ['e', 'eh', 'he', 'ei'] },
+  { char: 'E', name: 'é', say: 'éh', word: 'Elefante', emoji: '🐘', heard: ['e', 'eh', 'he', 'ei'] },
   { char: 'F', name: 'efe', word: 'Foca', emoji: '🦭', heard: ['f', 'efe', 'ef', 'efi', 'e fe', 'fe'] },
-  { char: 'G', name: 'gê', word: 'Gato', emoji: '🐱', heard: ['g', 'gue', 'ge', 'je', 'gay', 'guei', 'jei'] },
+  { char: 'G', name: 'guê', say: 'gué', word: 'Gato', emoji: '🐱', heard: ['g', 'gue', 'ge', 'je', 'gay', 'guei', 'jei'] },
   { char: 'H', name: 'agá', word: 'Hipopótamo', emoji: '🦛', heard: ['h', 'aga', 'a ga', 'haga', 'ah ga', 'agar'] },
   { char: 'I', name: 'i', word: 'Ilha', emoji: '🏝️', heard: ['i', 'ih', 'hi', 'ii'] },
   { char: 'J', name: 'jota', word: 'Joaninha', emoji: '🐞', heard: ['j', 'jota', 'iota', 'yota', 'jotta', 'chota'] },
   { char: 'K', name: 'capa', word: 'Kiwi', emoji: '🥝', heard: ['k', 'capa', 'kapa', 'ka', 'ca', 'kappa', 'cappa'] },
   { char: 'L', name: 'ele', say: 'élê', word: 'Leão', emoji: '🦁', heard: ['l', 'ele', 'el', 'elle', 'eles', 'elo', 'le', 'lei'] },
-  { char: 'M', name: 'eme', word: 'Maçã', emoji: '🍎', heard: ['m', 'eme', 'em', 'emme', 'emi'] },
-  { char: 'N', name: 'ene', word: 'Nuvem', emoji: '☁️', heard: ['n', 'ene', 'en', 'enne', 'eni'] },
-  { char: 'O', name: 'ó', word: 'Ovo', emoji: '🥚', heard: ['o', 'oh', 'ho', 'oo'] },
+  { char: 'M', name: 'eme', say: 'éme', word: 'Maçã', emoji: '🍎', heard: ['m', 'eme', 'em', 'emme', 'emi', 'me', 'mei'] },
+  { char: 'N', name: 'ene', say: 'éne', word: 'Nuvem', emoji: '☁️', heard: ['n', 'ene', 'en', 'enne', 'eni'] },
+  { char: 'O', name: 'ó', say: 'óh', word: 'Ovo', emoji: '🥚', heard: ['o', 'oh', 'ho', 'oo'] },
   { char: 'P', name: 'pê', word: 'Peixe', emoji: '🐟', heard: ['p', 'pe', 'pei', 'peh'] },
   { char: 'Q', name: 'quê', word: 'Queijo', emoji: '🧀', heard: ['q', 'que', 'ke', 'quei', 'kei', 'quem'] },
   { char: 'R', name: 'erre', word: 'Rato', emoji: '🐭', heard: ['r', 'erre', 'ere', 'err', 'er', 'erri', 'herre'] },
@@ -48,7 +49,7 @@ const PT: Letter[] = [
   { char: 'V', name: 'vê', word: 'Vaca', emoji: '🐮', heard: ['v', 've', 'ver', 'vem', 'vei', 'veh'] },
   { char: 'W', name: 'dâblio', word: 'Waffle', emoji: '🧇', heard: ['w', 'dablio', 'dabliu', 'dabliou', 'duplo ve', 'double u', 'dablhiu'] },
   { char: 'X', name: 'xis', word: 'Xadrez', emoji: '♟️', heard: ['x', 'xis', 'chis', 'shis', 'chiz', 'xiz', 'cheese', 'chiss'] },
-  { char: 'Y', name: 'ípsilon', word: 'Ioiô', emoji: '🪀', heard: ['y', 'ipsilon', 'ipsilone', 'ipslon', 'ipsilom', 'i grego', 'upsilon'] },
+  { char: 'Y', name: 'ípsilon', word: 'Yoga', emoji: '🧘', heard: ['y', 'ipsilon', 'ipsilone', 'ipslon', 'ipsilom', 'i grego', 'upsilon'] },
   { char: 'Z', name: 'zê', word: 'Zebra', emoji: '🦓', heard: ['z', 'ze', 'zei', 'zeh', 'zed'] },
 ];
 

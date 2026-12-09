@@ -773,16 +773,6 @@ a {
   box-shadow: 0 1px 0 var(--cd);
 }
 
-/* Ainda em silêncio: pulsa para convidar a carregar. */
-.listen-btn.muted,
-.round-btn.replay.muted {
-  animation: tap-me 1.2s ease-in-out infinite;
-}
-
-@keyframes tap-me {
-  50% { transform: scale(1.08); }
-}
-
 .big-emoji {
   font-size: 32px;
   line-height: 1;
@@ -2213,4 +2203,102 @@ a {
 
 .song-btns {
   margin-top: 16px;
+}
+
+.snake-msg-start {
+  margin-top: 10px;
+  font-size: 17px;
+  font-weight: 600;
+  animation: breathe-btn 1.2s ease-in-out infinite;
+}
+
+.snake-points {
+  margin: 6px 0 0;
+  font-size: 22px;
+}
+
+.snake-points b {
+  font-size: 56px;
+  color: #fde047;
+}
+
+.snake-ate {
+  margin: 2px 0 10px;
+  font-size: 18px;
+}
+
+.snake-best {
+  margin: 12px 0 0;
+  font-size: 16px;
+  opacity: 0.85;
+}
+
+.snake-best.new {
+  opacity: 1;
+  font-size: 20px;
+  font-weight: 600;
+  color: #fde047;
+}
+
+.snake-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.snake-score {
+  font-size: 17px;
+  font-weight: 600;
+  color: #fde047;
+}
+
+.snake-points.small {
+  margin: 4px 0 0;
+}
+
+.snake-points.small b {
+  font-size: 34px;
+}
+
+.next-level .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.snake-won {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 40%, rgba(250, 204, 21, 0.35), rgba(10, 6, 30, 0.8) 65%);
+}
+
+.won-trophy {
+  font-size: min(55vmin, 340px);
+  line-height: 1;
+  filter: drop-shadow(0 0 40px rgba(250, 204, 21, 0.8));
+  animation: trophy-in 1s cubic-bezier(0.2, 1.5, 0.4, 1), trophy-float 2.4s ease-in-out 1s infinite;
+}
+
+@keyframes trophy-in {
+  from {
+    transform: scale(0.1) rotate(-30deg);
+    opacity: 0;
+  }
+}
+
+@keyframes trophy-float {
+  50% {
+    transform: translateY(-14px) rotate(3deg) scale(1.04);
+  }
+}
+
+.won-title {
+  margin: 8px 0 0;
+  font-size: clamp(28px, 7vmin, 48px);
+  color: #fde047;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
 }

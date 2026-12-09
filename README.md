@@ -22,6 +22,11 @@
   <a href="https://www.pedrovicente.pt/my-games"><img alt="Mais jogos / More games" src="https://img.shields.io/badge/🎮_mais_jogos_/_more_games-pedrovicente.pt-8250df"></a>
 </p>
 
+<p align="center"><a href="assets/launch.mp4"><img src="assets/launch.webp" alt="Vídeo de lançamento: o jogo pede o B e a criança toca nele, dois jogadores fazem uma corrida, a criança diz a letra F ao microfone e, com todas certas, a cobra come o abecedário" width="100%"></a></p>
+
+<sub>🔊 Com som: [assets/launch.mp4](assets/launch.mp4)</sub>
+
+*Vídeo de lançamento (20 s), gravado do jogo real e feito com [/brag](https://github.com/latent-spaces/brag): ouve e escolhe, a corrida a pares, diz a letra e o prémio da cobra.*
 
 <p align="center"><img src="assets/screenshots.webp" alt="Capturas do jogo no telemóvel: menu, ouve e escolhe, letra certa (F de Foca), diz a letra e resultados"></p>
 

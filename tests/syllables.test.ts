@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { byChar, display, judgeSpeech, letterIndex, makeOptions, makeRounds, normalize, soundOf, spoken } from '../src/letters';
-import { SYLLABLES, SYLLABLE_SETS, similarSyllables } from '../src/syllables';
+import { SYLLABLES, SYLLABLE_SETS, similarSyllables, soundKey, soundsLike } from '../src/syllables';
 import { defaultSettings, parseSettings, playsSyllables } from '../src/settings';
 import { hardestLetters, parseHistory } from '../src/history';
 
@@ -105,6 +105,120 @@ describe('dizer a sílaba', () => {
     // O nome de uma letra não é uma sílaba (e vice-versa).
     expect(judgeSpeech(['efe'], 'FA').kind).toBe('unknown');
     expect(judgeSpeech(['pá'], 'P').kind).toBe('unknown');
+  });
+});
+
+describe('o reconhecedor escreve palavras, não sílabas', () => {
+  const ok = (target: string, ...heard: string[]) => {
+    for (const h of heard) expect(judgeSpeech([h], target), `${target} ← "${h}"`).toEqual({ kind: 'correct' });
+  };
+
+  it('quem lê "vô" acerta o VO, mesmo escrito "vou"', () => {
+    ok('VO', 'vou', 'Vou.', 'vô', 'vó', 'voz', 'vós', 'voo', 'avó', 'avô', 'vovó', 'o vô', 'é o vou');
+  });
+
+  it('o que vem depois da vogal não conta', () => {
+    ok('TA', 'tá', 'tal', 'tão');
+    ok('TE', 'tem', 'ter', 'teu');
+    ok('SO', 'só', 'sou', 'sol', 'som');
+    ok('DO', 'dó', 'dou', 'dor', 'dói');
+    ok('BO', 'bom', 'boa', 'boi');
+    ok('DI', 'dia', 'diz');
+    ok('MI', 'mim', 'mil');
+    ok('RU', 'rua');
+    ok('LU', 'lua', 'luz');
+    ok('PA', 'paz', 'par', 'pai');
+    ok('CHO', 'show', 'xô');
+    ok('GA', 'gás');
+    ok('JA', 'já');
+  });
+
+  it('uma sílaba solta soa ao fim de uma palavra aguda', () => {
+    ok('TA', 'está');
+    ok('TE', 'até');
+    ok('LA', 'olá');
+    ok('FE', 'café');
+    ok('QUI', 'aqui');
+    ok('CE', 'você');
+    ok('ZE', 'José', 'Zé');
+    ok('PA', 'papá', 'papa');
+    ok('BE', 'bebé');
+    ok('CHI', 'xixi');
+    // Mas não ao fim de uma palavra com a força noutra sílaba, nem a uma palavra comprida.
+    expect(judgeSpeech(['gata'], 'TA').kind).toBe('unknown');
+    expect(judgeSpeech(['casa'], 'SA').kind).toBe('unknown');
+    expect(judgeSpeech(['água'], 'GU').kind).toBe('unknown');
+    expect(judgeSpeech(['pato'], 'PA').kind).toBe('unknown');
+    expect(judgeSpeech(['abacate'], 'TE').kind).toBe('unknown');
+  });
+
+  it('nh e lh só aparecem no fim de palavras', () => {
+    ok('NHA', 'nha', 'minha', 'linha');
+    ok('NHO', 'ninho', 'sonho');
+    ok('LHA', 'lha', 'ilha', 'olha', 'lia');
+    ok('LHO', 'lho', 'olho', 'milho');
+    ok('LHE', 'lhe', 'lhes');
+    ok('LHU', 'olho');
+  });
+
+  it('letras e algarismos: "pê" vem escrito "P" e "dez" vem "10"', () => {
+    ok('PE', 'P', 'p.');
+    ok('TE', 'T');
+    ok('DE', 'D', '10', 'dez');
+    ok('CE', 'C');
+    ok('SE', 'C', '6');
+    ok('GE', 'G');
+    ok('GUE', 'G');
+    ok('QUE', 'Q');
+    ok('GA', 'H', 'agá');
+    ok('MI', '1000');
+  });
+
+  it('"do" lê-se [du] e "de" quase [di]: valem para as duas vogais', () => {
+    ok('DU', 'do', 'Do.');
+    ok('DO', 'do');
+    ok('NU', 'no', 'nu', 'num');
+    ok('DI', 'de');
+    ok('DE', 'de', 'dê');
+    ok('QUI', 'que');
+    ok('PU', 'por');
+    // Com acento já não há dúvida: é mesmo a outra sílaba.
+    expect(judgeSpeech(['dó'], 'DU')).toEqual({ kind: 'wrong', heard: 'DO' });
+    expect(judgeSpeech(['dê'], 'DI')).toEqual({ kind: 'wrong', heard: 'DE' });
+    expect(judgeSpeech(['pó'], 'PU')).toEqual({ kind: 'wrong', heard: 'PO' });
+  });
+
+  it('um palavrão tapado ("c*") conta para o CU', () => {
+    ok('CU', 'cu', 'c*');
+    expect(judgeSpeech(['p***'], 'PU').kind).toBe('unknown');
+  });
+
+  it('outra consoante ou outra vogal continua a não contar', () => {
+    expect(judgeSpeech(['vá'], 'VO')).toEqual({ kind: 'wrong', heard: 'VA' });
+    expect(judgeSpeech(['vai'], 'VO').kind).toBe('unknown');
+    expect(judgeSpeech(['bom'], 'VO').kind).toBe('unknown');
+    expect(judgeSpeech(['dou'], 'TO').kind).toBe('unknown');
+    expect(judgeSpeech(['sou'], 'ZO').kind).toBe('unknown');
+    expect(judgeSpeech(['que'], 'CA')).toEqual({ kind: 'wrong', heard: 'QUE' });
+    expect(judgeSpeech(['quem'], 'CA').kind).toBe('unknown');
+    expect(judgeSpeech(['hoje vamos à praia e vou'], 'VO').kind).toBe('unknown');
+    expect(soundsLike('', 'VO')).toBe(false);
+  });
+
+  it('basta uma alternativa soar bem, venha em que ordem vier', () => {
+    expect(judgeSpeech(['bo', 'vou'], 'VO').kind).toBe('correct');
+    expect(judgeSpeech(['vou', 'bo'], 'VO').kind).toBe('correct');
+  });
+
+  it('o som de cada sílaba bate com as que soam igual, e com as formas da tabela', () => {
+    for (const a of SYLLABLES) {
+      for (const b of SYLLABLES) expect(soundKey(a.char) === soundKey(b.char), `${a.char} ${b.char}`).toBe(soundOf(a.char) === soundOf(b.char));
+      for (const h of [...a.heard, spoken(a)]) expect(soundsLike(h, a.char), `${a.char} ← "${h}"`).toBe(true);
+    }
+  });
+
+  it('as letras não mudam: "vou" não é o V', () => {
+    expect(judgeSpeech(['vou'], 'V').kind).toBe('unknown');
   });
 });
 

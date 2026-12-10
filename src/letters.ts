@@ -6,7 +6,7 @@
  * As sílabas (`src/syllables.ts`) têm a mesma forma de uma letra, com `char` de 2 ou 3
  * letras ("PA", "CHA"): as funções daqui servem para as duas coisas.
  */
-import { SYLLABLES, similarSyllables, syllableByChar } from './syllables';
+import { SYLLABLES, similarSyllables, soundsLike, syllableByChar } from './syllables';
 
 export type Lang = 'pt' | 'en' | 'fr';
 
@@ -246,15 +246,17 @@ export type SpeechVerdict = { kind: 'correct' } | { kind: 'wrong'; heard: string
 /**
  * Decide se a criança disse a letra (ou a sílaba) pedida. Recebe todas as alternativas do
  * reconhecedor: basta uma delas acabar no nome da letra certa. Nas sílabas conta o som:
- * quem diz "sé" acerta o CE.
+ * quem diz "sé" acerta o CE, e quem lê "vô" acerta o VO mesmo que o reconhecedor escreva
+ * "vou" (ver `soundsLike`). Só se diz que foi outra sílaba quando ela vem escrita tal e qual.
  */
 export function judgeSpeech(alternatives: string[], target: string): SpeechVerdict {
   const T = target.toUpperCase();
-  const items = T.length > 1 ? SYLLABLES : LETTERS;
+  const syllable = T.length > 1;
+  const items = syllable ? SYLLABLES : LETTERS;
   let firstOther: string | null = null;
   for (const alt of alternatives) {
     const found = lettersIn(alt, items);
-    if ((found.length && soundOf(found[0]) === soundOf(T)) || saidUnaccented(alt, T)) return { kind: 'correct' };
+    if ((found.length && soundOf(found[0]) === soundOf(T)) || saidUnaccented(alt, T) || (syllable && soundsLike(alt, T))) return { kind: 'correct' };
     if (!firstOther && found.length) firstOther = found[0];
   }
   if (firstOther) return { kind: 'wrong', heard: firstOther };

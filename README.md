@@ -80,6 +80,8 @@ Tudo usa a **Web Speech API** do próprio browser; no Android é a voz e o recon
 - **falar**: `speechSynthesis` com uma voz `pt-PT` (ou `en-GB` / `fr-FR`). Quando o nome escrito de uma letra sai mal lido, a voz recebe outra grafia (o L é “ele” no ecrã, mas a voz diz “élê”, senão lia o pronome “ele”);
 - **ouvir**: `SpeechRecognition` na mesma língua. Todas as alternativas do reconhecedor são comparadas com uma tabela de formas como cada letra pode ser ouvida (`src/letters.ts`). A tabela inclui manhas do português de Portugal: por exemplo, a palavra “e” sem acento lê-se [i], por isso o reconhecedor escreve “e” quando a criança diz I.
 
+**Autorização do microfone:** ao carregar em **JOGAR!** num modo que ouve a criança (🗣️ ou 🔀), o jogo pede o microfone (o browser, ou a app onde o jogo corre, mostra o pedido). Se for recusado, a partida **não começa**: aparece o erro com **Tentar outra vez** e **Menu**, e a sugestão de jogar 👂 *Ouve e escolhe*, que não usa o microfone. O 👂 nunca pede o microfone, e um browser sem reconhecimento de voz também não (aí um adulto confirma com **Disse bem!**).
+
 Funciona melhor no **Chrome para Android**. O reconhecimento de voz do Chrome pode precisar de internet. Alguns browsers (por exemplo o Brave) têm a API mas não o serviço de reconhecimento, e respondem sempre com erro de rede: aí o jogo tenta uma segunda vez e depois passa a ser um adulto a confirmar (o 🎤 continua lá para tentar outra vez).
 
 ## Desenvolvimento
@@ -99,6 +101,7 @@ npm run build      # versão web final em dist/
 src/
   letters.ts     abecedários PT/EN/FR (nomes, palavras de exemplo, formas ouvidas), avaliação da voz, rondas e hipóteses
   speech.ts      voz e microfone (Web Speech API)
+  microphone.ts  pedido de autorização do microfone antes de uma partida que ouve
   i18n.ts        textos e frases faladas em português, inglês e francês
   settings.ts    opções do menu, guardadas no dispositivo
   history.ts     histórico de partidas (localStorage)
@@ -109,6 +112,7 @@ src/
   main.ts        troca de ecrãs, botão voltar, service worker e atualizações
   ui/menu.ts     ecrã inicial (modo, jogadores, letras, opções)
   ui/game.ts     ecrã de jogo, pausa e resultados
+  ui/mic.ts      pedido do microfone e erro quando é recusado (a partida não começa)
   ui/explore.ts  as 26 letras com palavras de exemplo
   ui/snake.ts    prémio: a cobra que come as letras por ordem e a canção do abecedário
   ui/history.ts  ecrã do histórico

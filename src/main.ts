@@ -6,12 +6,14 @@ import './styles.css';
 import { Fx } from './fx';
 import { loadSettings } from './settings';
 import { setSoundEnabled } from './audio';
-import { setSpeechLang, setVoiceEnabled, speak, stopListening, stopSpeaking } from './speech';
+import { canListen, setSpeechLang, setVoiceEnabled, speak, stopListening, stopSpeaking } from './speech';
+import { microphoneAllowed, needsMicrophone } from './microphone';
 import { setLang, speechLang, t } from './i18n';
 import { MenuScreen } from './ui/menu';
 import { GameScreen } from './ui/game';
 import { ExploreScreen } from './ui/explore';
 import { HistoryScreen } from './ui/history';
+import { MicScreen } from './ui/mic';
 import { SnakeScreen } from './ui/snake';
 import { keepAwake } from './wakelock';
 
@@ -57,7 +59,7 @@ function menu(): void {
     return;
   }
   show(new MenuScreen(settings, {
-    onPlay: play,
+    onPlay: () => void play(),
     onExplore: explore,
     onHistory: () => show(new HistoryScreen(menu)),
     onLang: () => {
@@ -68,8 +70,22 @@ function menu(): void {
   }));
 }
 
-function play(): void {
-  const g = new GameScreen(settings, fx, { onHome: menu, onAgain: play, onSnake: snake });
+/**
+ * JOGAR! Uma partida que ouve a criança só começa com o microfone autorizado: pede-o primeiro e,
+ * se for recusado, fica no erro (tentar outra vez ou menu) em vez de começar.
+ */
+async function play(): Promise<void> {
+  if (!needsMicrophone(settings.mode, canListen()) || (await microphoneAllowed())) {
+    startGame();
+    return;
+  }
+  const mic = new MicScreen({ onGranted: startGame, onHome: menu });
+  show(mic);
+  void mic.ask();
+}
+
+function startGame(): void {
+  const g = new GameScreen(settings, fx, { onHome: menu, onAgain: () => void play(), onSnake: snake });
   show(g);
   // Ecrã sempre ligado enquanto se joga (inclui o ecrã final da partida).
   keepAwake(true);

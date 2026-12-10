@@ -572,6 +572,19 @@ a {
   margin: 0 0 14px;
 }
 
+/* ---- pedido do microfone antes de uma partida que ouve */
+
+.mic-emoji {
+  font-size: 56px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.mic-card p {
+  margin: 0 0 6px;
+  line-height: 1.4;
+}
+
 .dialog-btns {
   display: flex;
   justify-content: center;

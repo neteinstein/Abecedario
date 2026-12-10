@@ -87,6 +87,7 @@ Para quem já sabe as letras: no menu, em **Letras ou sílabas?**, escolhe **�
 - A voz lê as vogais abertas, como na escola: “pá, pé, pi, pó, pu”.
 - Cada sílaba tem palavras de exemplo com a sílaba a negrito (**Pa**to 🦆, Ara**nha** 🕷️).
 - Sílabas que soam igual (CE e SE, GI e JI) nunca aparecem juntas no 👂, e no 🗣️ quem diz uma acerta a outra.
+- No 🗣️ conta o som e não a escrita: quem lê **VO** acerta mesmo que o telemóvel escreva “vou”, “voz” ou “avó”.
 - As sílabas só existem em **português**; em inglês e francês joga-se com letras. O 📖 Explorar e a 🐍 cobra continuam a ser do abecedário.
 
 **Línguas:** 🇵🇹 português de Portugal (principal), 🇬🇧 inglês e 🇫🇷 francês. Muda-se no topo do menu e muda os textos, a voz, o reconhecimento de voz, os nomes das letras e as palavras de exemplo.
@@ -96,7 +97,7 @@ Para quem já sabe as letras: no menu, em **Letras ou sílabas?**, escolhe **�
 Tudo usa a **Web Speech API** do próprio browser; no Android é a voz e o reconhecimento de voz do Google que já vêm no telemóvel:
 
 - **falar**: `speechSynthesis` com uma voz `pt-PT` (ou `en-GB` / `fr-FR`). Quando o nome escrito de uma letra sai mal lido, a voz recebe outra grafia (o L é “ele” no ecrã, mas a voz diz “élê”, senão lia o pronome “ele”);
-- **ouvir**: `SpeechRecognition` na mesma língua. Todas as alternativas do reconhecedor são comparadas com uma tabela de formas como cada letra pode ser ouvida (`src/letters.ts`). A tabela inclui manhas do português de Portugal: por exemplo, a palavra “e” sem acento lê-se [i], por isso o reconhecedor escreve “e” quando a criança diz I.
+- **ouvir**: `SpeechRecognition` na mesma língua. Todas as alternativas do reconhecedor são comparadas com uma tabela de formas como cada letra pode ser ouvida (`src/letters.ts`). A tabela inclui manhas do português de Portugal: por exemplo, a palavra “e” sem acento lê-se [i], por isso o reconhecedor escreve “e” quando a criança diz I. Nas sílabas o reconhecedor escreve palavras a sério (quem lê “vô” aparece como “vou”, “tá” como “está”, “pê” como “P”), por isso compara-se o som da palavra ouvida, consoante + vogal, com o da sílaba pedida (`soundsLike` em `src/syllables.ts`); só se diz que foi outra sílaba quando ela vem escrita tal e qual.
 
 **Autorização do microfone:** ao carregar em **JOGAR!** num modo que ouve a criança (🗣️ ou 🔀), o jogo pede o microfone (o browser, ou a app onde o jogo corre, mostra o pedido). Se for recusado, a partida **não começa**: aparece o erro com **Tentar outra vez** e **Menu**, e a sugestão de jogar 👂 *Ouve e escolhe*, que não usa o microfone. O 👂 nunca pede o microfone, e um browser sem reconhecimento de voz também não (aí um adulto confirma com **Disse bem!**).
 

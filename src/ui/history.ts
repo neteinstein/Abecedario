@@ -1,7 +1,8 @@
 import { Avatar } from '../avatar';
 import { COLORS, applyColorVars } from '../colors';
-import { LANGS, t } from '../i18n';
+import { LANGS, gameStrings, t } from '../i18n';
 import { LETTER_SETS, byChar, pickWord, spoken } from '../letters';
+import { SYLLABLE_SETS } from '../syllables';
 import { clearHistory, hardestLetters, letterStats, loadHistory, type Session } from '../history';
 import { sfx } from '../audio';
 import { speak } from '../speech';
@@ -52,11 +53,16 @@ export class HistoryScreen {
       return b;
     }));
     const hard = hardestLetters(sessions);
+    // As sílabas para treinar só aparecem a quem já jogou com sílabas e falhou alguma.
+    const hardSyllables = hardestLetters(sessions, 6, true);
     this.body.append(
       h('section', { class: 'panel' },
         overview,
         h('div', { class: 'row-label', text: t.hardest }),
         hard.length ? letterChips(hard.map((s) => ({ c: s.c, ok: false }))) : h('p', { class: 'note', text: t.hardestEmpty }),
+        ...(hardSyllables.length
+          ? [h('div', { class: 'row-label', text: gameStrings(true).hardest }), letterChips(hardSyllables.map((s) => ({ c: s.c, ok: false })))]
+          : []),
       ),
     );
 
@@ -70,7 +76,9 @@ export class HistoryScreen {
   private sessionCard(s: Session): HTMLElement {
     const date = new Date(s.at).toLocaleString(t.dateLocale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const flag = LANGS.find((l) => l.id === s.lang)?.flag ?? '';
-    const set = LETTER_SETS[s.letterSet];
+    const syllables = s.content === 'silabas';
+    const tx = gameStrings(syllables);
+    const set = (syllables ? SYLLABLE_SETS : LETTER_SETS)[s.letterSet];
     const players = s.players.map((p, i) => {
       const av = new Avatar(p.avatar);
       const ok = p.letters.filter((l) => l.ok).length;
@@ -86,7 +94,7 @@ export class HistoryScreen {
       return row;
     });
     return h('section', { class: 'panel hs-card' },
-      h('div', { class: 'hs-meta', text: `${date} · ${t.modeShort[s.mode]} · ${set ? `${set.emoji} ${t.sets[s.letterSet]}` : ''} ${flag}` }),
+      h('div', { class: 'hs-meta', text: `${date} · ${syllables ? '🧩 ' : ''}${tx.modeShort[s.mode]} · ${set ? `${set.emoji} ${tx.sets[s.letterSet]}` : ''} ${flag}` }),
       ...players,
     );
   }

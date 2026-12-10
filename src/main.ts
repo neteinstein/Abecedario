@@ -4,7 +4,7 @@ import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import './styles.css';
 import { Fx } from './fx';
-import { loadSettings } from './settings';
+import { loadSettings, playsSyllables } from './settings';
 import { setSoundEnabled } from './audio';
 import { canListen, setSpeechLang, setVoiceEnabled, speak, stopListening, stopSpeaking } from './speech';
 import { microphoneAllowed, needsMicrophone } from './microphone';
@@ -79,7 +79,7 @@ async function play(): Promise<void> {
     startGame();
     return;
   }
-  const mic = new MicScreen({ onGranted: startGame, onHome: menu });
+  const mic = new MicScreen({ onGranted: startGame, onHome: menu }, playsSyllables(settings));
   show(mic);
   void mic.ask();
 }

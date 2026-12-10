@@ -48,6 +48,8 @@ Corre na **web**, no telemóvel, tablet ou computador (também instalável como 
    | 👂 **Ouve e escolhe** | O jogo diz o nome de uma letra (“onde está o bê?”) e a criança toca na certa entre **6**. A pares é uma **corrida**: cada um na sua ponta do telemóvel, ganha quem tocar primeiro. |
    | 🗣️ **Diz a letra** | Aparece uma letra e a criança diz o nome dela ao microfone (“bê”, “efe”, “agá”…). A pares joga-se **à vez**. Sem microfone, um adulto confirma com **Disse bem!** |
 
+   No topo do menu escolhe-se também **🔤 Letras** ou **🧩 Sílabas** (ver [Sílabas](#sílabas)).
+
 2. Escolhe **quem joga**: sozinho ou a pares, cada um com o seu **avatar** (toca nele para mudar) e a sua **cor**.
 3. Escolhe **que letras**: só **vogais**, **A–M**, **N–Z** ou **todas**; **maiúsculas**, **minúsculas** ou as duas; partidas de **10, 20 ou 30 letras**. Carrega em **JOGAR!**
 4. Depois do 3, 2, 1… começa logo a primeira letra.
@@ -71,6 +73,22 @@ Fora do jogo, no menu:
 Cada letra tem **pelo menos 10 palavras de exemplo** com emoji (B de Bola ⚽, Banana 🍌, Baleia 🐋…), em cada língua; o jogo vai variando para a criança ver mais exemplos.
 - 📜 **Histórico**: as partidas jogadas **neste dispositivo**, com as letras certas e falhadas de cada jogador, um resumo por letra e as letras para treinar.
 
+### Sílabas
+
+Para quem já sabe as letras: no menu, em **Letras ou sílabas?**, escolhe **🧩 Sílabas**. Joga-se exatamente da mesma maneira (👂 ouve e escolhe, 🗣️ diz a sílaba, 🔀 os dois, sozinho ou a pares), mas com as sílabas com que se aprende a ler no **1.º ano**:
+
+| Conjunto | Sílabas |
+|---|---|
+| 🐣 **Primeiras** | **p, t, l, d, m, v** com as cinco vogais (pa pe pi po pu, ta te ti to tu…) |
+| 🙂 **Seguintes** | **n, r, b, j, f, s, z** com as cinco vogais, e **ca co cu**, **ga go gu** |
+| 😎 **Especiais** | **ce ci**, **ge gi**, **que qui**, **gue gui** e os dígrafos **ch, nh, lh** (cha…, nha…, lha…) |
+| 🔥 **Todas** | As 94 sílabas |
+
+- A voz lê as vogais abertas, como na escola: “pá, pé, pi, pó, pu”.
+- Cada sílaba tem palavras de exemplo com a sílaba a negrito (**Pa**to 🦆, Ara**nha** 🕷️).
+- Sílabas que soam igual (CE e SE, GI e JI) nunca aparecem juntas no 👂, e no 🗣️ quem diz uma acerta a outra.
+- As sílabas só existem em **português**; em inglês e francês joga-se com letras. O 📖 Explorar e a 🐍 cobra continuam a ser do abecedário.
+
 **Línguas:** 🇵🇹 português de Portugal (principal), 🇬🇧 inglês e 🇫🇷 francês. Muda-se no topo do menu e muda os textos, a voz, o reconhecimento de voz, os nomes das letras e as palavras de exemplo.
 
 ### Voz sem IA nem chaves
@@ -91,7 +109,7 @@ Requisitos: Node.js 22+.
 ```bash
 npm install
 npm run dev        # servidor local (abre também no telemóvel pela rede local)
-npm test           # testes (letras, reconhecimento de voz, rondas, histórico)
+npm test           # testes (letras, sílabas, reconhecimento de voz, rondas, histórico)
 npm run build      # versão web final em dist/
 ```
 
@@ -100,6 +118,7 @@ npm run build      # versão web final em dist/
 ```
 src/
   letters.ts     abecedários PT/EN/FR (nomes, palavras de exemplo, formas ouvidas), avaliação da voz, rondas e hipóteses
+  syllables.ts   sílabas do 1.º ano (português): palavras de exemplo, formas ouvidas e conjuntos
   speech.ts      voz e microfone (Web Speech API)
   microphone.ts  pedido de autorização do microfone antes de uma partida que ouve
   i18n.ts        textos e frases faladas em português, inglês e francês
@@ -110,7 +129,7 @@ src/
   audio.ts       efeitos sonoros sintetizados (sem ficheiros de áudio)
   wakelock.ts    mantém o ecrã ligado durante o jogo
   main.ts        troca de ecrãs, botão voltar, service worker e atualizações
-  ui/menu.ts     ecrã inicial (modo, jogadores, letras, opções)
+  ui/menu.ts     ecrã inicial (letras ou sílabas, modo, jogadores, conjuntos, opções)
   ui/game.ts     ecrã de jogo, pausa e resultados
   ui/mic.ts      pedido do microfone e erro quando é recusado (a partida não começa)
   ui/explore.ts  as 26 letras com palavras de exemplo

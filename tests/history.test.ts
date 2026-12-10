@@ -5,6 +5,7 @@ const session = (at: number, letters: [string, boolean][]): Session => ({
   at,
   mode: 'ouvir',
   lang: 'pt',
+  content: 'letras',
   letterSet: 3,
   players: [{ avatar: 0, color: 0, score: 10, letters: letters.map(([c, ok]) => ({ c, ok })) }],
 });

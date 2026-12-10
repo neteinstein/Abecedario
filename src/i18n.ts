@@ -13,6 +13,8 @@ export const LANGS: { id: Lang; flag: string; label: string; speech: string }[] 
 const pt = {
   title: 'Abecedário',
   tagline: 'Aprende as letras a brincar!',
+  whatToPlay: 'Letras ou sílabas?',
+  contentNames: { letras: 'Letras', silabas: 'Sílabas' },
   howToPlay: 'Como queres jogar?',
   modePickTitle: 'Ouve e escolhe',
   modePickText: 'O jogo diz uma letra: toca na certa entre 6.',
@@ -53,6 +55,7 @@ const pt = {
     'Cada letra certa vale <b>10 pontos</b>, e 3 certas seguidas dão <b>bónus</b> 🔥.',
     '<b>A pares</b>: no 👂 é uma corrida (o jogador 2 fica do lado de lá do telemóvel); no 🗣️ joga-se à vez.',
     'Começa pelas <b>vogais</b> 🐣 e vai juntando letras. Em <b>📖 Explorar</b> ouves todas as letras com uma palavra de exemplo; em <b>📜 Histórico</b> vês as partidas anteriores.',
+    '<b>🧩 Sílabas</b>: quem já sabe as letras joga com as sílabas do 1.º ano (<b>pa, pe, pi, po, pu</b>…). Joga-se da mesma maneira: ouves e tocas na sílaba certa, ou lês em voz alta a que aparece.',
   ],
   helpTip: 'A voz e o microfone são os do próprio telemóvel: não é preciso criar conta nem pagar nada. Se o microfone não perceber bem, um adulto pode tocar em “Disse bem!”.',
   hello: 'Olá!',
@@ -162,9 +165,41 @@ const pt = {
 
 export type Strings = typeof pt;
 
+/**
+ * O que muda nos textos quando se joga com sílabas em vez de letras. As sílabas só existem
+ * em português, por isso não há versão inglesa nem francesa.
+ */
+const ptSyllables = {
+  modePickText: 'O jogo diz uma sílaba: toca na certa entre 6.',
+  modeSayTitle: 'Diz a sílaba',
+  modeSayText: 'Aparece uma sílaba: diz como se lê.',
+  modeBothText: 'Mistura: umas vezes ouves e escolhes, outras vezes dizes a sílaba.',
+  noteBothPairs: 'A pares jogam à vez: cada um ora ouve e escolhe, ora diz a sílaba.',
+  whichLetters: 'Que sílabas?',
+  sets: ['Primeiras', 'Seguintes', 'Especiais', 'Todas'],
+  howMany: 'Quantas sílabas',
+  howManyEach: 'Sílabas (cada um)',
+  noteSayPairs: 'A pares jogam à vez: cada um diz a sua sílaba.',
+  notePickPairs: 'A pares é uma corrida: quem tocar primeiro na sílaba certa ganha os pontos!',
+  tapAndSay: 'Toca e diz a sílaba',
+  whatLetter: 'Que sílaba é esta?',
+  sayOutLoudAdult: 'Diz a sílaba em voz alta. Um adulto confirma!',
+  wrongLetter: (n: string) => `Sílaba ${n}.`,
+  noMicAccess: 'Sem acesso ao microfone: diz a sílaba e um adulto confirma.',
+  tapMic: 'Toca no 🎤 e diz a sílaba!',
+  thisIsSpoken: (n: string, w: string) => `Esta sílaba é o ${n}, de ${w.toLowerCase()}. Vamos à próxima!`,
+  micAsk: 'Para jogar a dizer as sílabas, o jogo precisa do microfone. Toca em “Permitir” quando aparecer o pedido.',
+  hardest: 'Sílabas para treinar',
+  modeShort: { ambos: '🔀 Os dois', ouvir: '👂 Ouve e escolhe', dizer: '🗣️ Diz a sílaba' },
+  prizeText: 'Acertaste todas as sílabas! 🏆',
+  prizeSpoken: 'Acertaste todas as sílabas! Ganhaste um prémio: o jogo da cobra!',
+} satisfies Partial<Strings>;
+
 const en: Strings = {
   title: 'Abecedário',
   tagline: 'Learn your letters while you play!',
+  whatToPlay: 'Letters or syllables?',
+  contentNames: { letras: 'Letters', silabas: 'Syllables' },
   howToPlay: 'How do you want to play?',
   modePickTitle: 'Listen and pick',
   modePickText: 'The game says a letter: tap the right one out of 6.',
@@ -308,6 +343,8 @@ const en: Strings = {
 const fr: Strings = {
   title: 'Abecedário',
   tagline: 'Apprends les lettres en t’amusant !',
+  whatToPlay: 'Lettres ou syllabes ?',
+  contentNames: { letras: 'Lettres', silabas: 'Syllabes' },
   howToPlay: 'Comment veux-tu jouer ?',
   modePickTitle: 'Écoute et choisis',
   modePickText: 'Le jeu dit une lettre : touche la bonne parmi 6.',
@@ -460,5 +497,11 @@ export function setLang(l: Lang): void {
   setAlphabet(l);
   document.documentElement.lang = LANGS.find((x) => x.id === l)!.speech;
 }
+
+/**
+ * Os textos para uma partida (ou uma opção do menu) de letras ou de sílabas: os da língua em
+ * uso e, nas sílabas, com "sílaba" onde se dizia "letra".
+ */
+export const gameStrings = (syllables: boolean): Strings => (syllables ? { ...t, ...ptSyllables } : t);
 
 export const speechLang = (): string => LANGS.find((x) => x.id === lang)!.speech;

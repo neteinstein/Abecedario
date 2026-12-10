@@ -3,10 +3,10 @@
  * para cada jogador, que letras acertou e falhou.
  */
 import type { Lang } from './letters';
-import type { Mode } from './settings';
+import type { Content, Mode } from './settings';
 
 export interface LetterResult {
-  /** A letra (maiúscula). */
+  /** A letra (maiúscula) ou, numa partida de sílabas, a sílaba ("PA", "CHA"). */
   c: string;
   /** Acertou (mesmo que à segunda ou terceira)? */
   ok: boolean;
@@ -24,6 +24,9 @@ export interface Session {
   at: number;
   mode: Mode;
   lang: Lang;
+  /** Partida de letras ou de sílabas (as partidas antigas são todas de letras). */
+  content: Content;
+  /** O conjunto jogado: índice em `LETTER_SETS` ou, nas sílabas, em `SYLLABLE_SETS`. */
   letterSet: number;
   players: SessionPlayer[];
 }
@@ -33,7 +36,7 @@ const KEY = 'abecedario.history.v1';
 export const MAX_SESSIONS = 200;
 
 const isLetter = (x: unknown): x is LetterResult =>
-  !!x && typeof (x as LetterResult).c === 'string' && /^[A-Z]$/.test((x as LetterResult).c) && typeof (x as LetterResult).ok === 'boolean';
+  !!x && typeof (x as LetterResult).c === 'string' && /^[A-Z]{1,3}$/.test((x as LetterResult).c) && typeof (x as LetterResult).ok === 'boolean';
 
 /** Lê o histórico, deitando fora o que vier estragado. Mais recentes primeiro. */
 export function parseHistory(raw: string | null): Session[] {
@@ -47,6 +50,7 @@ export function parseHistory(raw: string | null): Session[] {
         at: s.at,
         mode: s.mode === 'dizer' || s.mode === 'ambos' ? s.mode : 'ouvir',
         lang: s.lang === 'en' || s.lang === 'fr' ? s.lang : 'pt',
+        content: s.content === 'silabas' ? 'silabas' : 'letras',
         letterSet: typeof s.letterSet === 'number' ? s.letterSet : 0,
         players: s.players.map((p) => ({
           avatar: Number(p?.avatar) || 0,
@@ -107,10 +111,13 @@ export function letterStats(sessions: Session[]): LetterStat[] {
   return [...map.values()].sort((a, b) => a.c.localeCompare(b.c));
 }
 
-/** As letras mais falhadas (pela proporção de falhas, depois pelo número). */
-export function hardestLetters(sessions: Session[], n = 6): LetterStat[] {
+/**
+ * As letras mais falhadas (pela proporção de falhas, depois pelo número); com `syllables`,
+ * as sílabas mais falhadas.
+ */
+export function hardestLetters(sessions: Session[], n = 6, syllables = false): LetterStat[] {
   return letterStats(sessions)
-    .filter((s) => s.miss > 0)
+    .filter((s) => s.miss > 0 && s.c.length > 1 === syllables)
     .sort((a, b) => b.miss / (b.ok + b.miss) - a.miss / (a.ok + a.miss) || b.miss - a.miss)
     .slice(0, n);
 }

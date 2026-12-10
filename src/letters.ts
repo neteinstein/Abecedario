@@ -2,7 +2,11 @@
  * O abecedário (26 letras; em português com K, W e Y desde o Acordo Ortográfico de 1990),
  * o nome de cada letra em português de Portugal, inglês e francês, palavras de exemplo
  * e as formas como o reconhecedor de voz costuma escrever o que a criança disse.
+ *
+ * As sílabas (`src/syllables.ts`) têm a mesma forma de uma letra, com `char` de 2 ou 3
+ * letras ("PA", "CHA"): as funções daqui servem para as duas coisas.
  */
+import { SYLLABLES, similarSyllables, syllableByChar } from './syllables';
 
 export type Lang = 'pt' | 'en' | 'fr';
 
@@ -24,6 +28,11 @@ export interface Letter {
   emoji: string;
   /** O que o reconhecedor de voz pode escrever quando se diz esta letra (já normalizado). */
   heard: string[];
+  /**
+   * Só nas sílabas que soam igual a outra (CE soa como SE): o `char` dessa outra. Quem diz
+   * uma acerta a outra, e as duas nunca aparecem juntas no "ouve e escolhe".
+   */
+  sound?: string;
 }
 
 export interface Example {
@@ -49,13 +58,15 @@ export function pickWord(l: Letter, avoid?: string, rnd: () => number = Math.ran
 }
 
 /**
- * Onde está a letra na palavra (para a pôr a negrito): normalmente é a primeira, mas em
- * inglês e francês há palavras com X no meio (Fox, Taxi). Devolve -1 se não estiver.
+ * Onde está a letra (ou a sílaba) na palavra, para a pôr a negrito: normalmente é no início,
+ * mas em inglês e francês há palavras com X no meio (Fox, Taxi) e as sílabas com nh e lh
+ * nunca começam palavras (Aranha, Abelha). Devolve -1 se não estiver.
  */
 export function letterIndex(word: string, char: string): number {
   const c = char.toLowerCase();
-  const chars = [...word];
-  return chars.findIndex((ch) => ch.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === c);
+  const flat = [...word].map((ch) => ch.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+  for (let i = 0; i + c.length <= flat.length; i++) if (flat.slice(i, i + c.length).join('') === c) return i;
+  return -1;
 }
 
 const PT: Letter[] = mk([
@@ -156,7 +167,14 @@ export function setAlphabet(lang: Lang): void {
 
 export const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
 
-export const byChar = (c: string): Letter => LETTERS.find((l) => l.char === c.toUpperCase())!;
+/** A letra da língua em uso ou, com mais de uma letra ("PA"), a sílaba. */
+export const byChar = (c: string): Letter => (c.length > 1 ? syllableByChar(c) : LETTERS.find((l) => l.char === c.toUpperCase()))!;
+
+/** O som de uma letra ou sílaba: é o próprio `char`, menos nas sílabas que soam igual a outra. */
+export const soundOf = (c: string): string => {
+  const C = c.toUpperCase();
+  return (C.length > 1 ? syllableByChar(C)?.sound : undefined) ?? C;
+};
 
 /** O nome da letra tal como é enviado à voz (pode diferir do que se escreve no ecrã). */
 export const spoken = (l: Letter): string => l.say ?? l.name;
@@ -186,7 +204,7 @@ export function normalize(s: string): string {
  * criança a dizer uma letra não faz discursos, e assim conversa de fundo não conta.
  * A letra da última palavra vem primeiro ("é o bê" → B antes de E e O).
  */
-export function lettersIn(transcript: string): string[] {
+export function lettersIn(transcript: string, items: readonly Letter[] = LETTERS): string[] {
   const t = normalize(transcript);
   if (!t) return [];
   const words = t.split(' ');
@@ -195,7 +213,7 @@ export function lettersIn(transcript: string): string[] {
   // ("duplo vê" é W, não V: em empate ganha a coincidência mais comprida).
   const found: { char: string; end: number; len: number }[] = [];
   const padded = ` ${t} `;
-  for (const l of LETTERS) {
+  for (const l of items) {
     let best = { end: -1, len: 0 };
     for (const alias of l.heard) {
       const i = padded.lastIndexOf(` ${alias} `);
@@ -226,15 +244,17 @@ function saidUnaccented(transcript: string, target: string): boolean {
 export type SpeechVerdict = { kind: 'correct' } | { kind: 'wrong'; heard: string } | { kind: 'unknown'; text: string };
 
 /**
- * Decide se a criança disse a letra pedida. Recebe todas as alternativas do reconhecedor:
- * basta uma delas acabar no nome da letra certa.
+ * Decide se a criança disse a letra (ou a sílaba) pedida. Recebe todas as alternativas do
+ * reconhecedor: basta uma delas acabar no nome da letra certa. Nas sílabas conta o som:
+ * quem diz "sé" acerta o CE.
  */
 export function judgeSpeech(alternatives: string[], target: string): SpeechVerdict {
   const T = target.toUpperCase();
+  const items = T.length > 1 ? SYLLABLES : LETTERS;
   let firstOther: string | null = null;
   for (const alt of alternatives) {
-    const found = lettersIn(alt);
-    if (found[0] === T || saidUnaccented(alt, T)) return { kind: 'correct' };
+    const found = lettersIn(alt, items);
+    if ((found.length && soundOf(found[0]) === soundOf(T)) || saidUnaccented(alt, T)) return { kind: 'correct' };
     if (!firstOther && found.length) firstOther = found[0];
   }
   if (firstOther) return { kind: 'wrong', heard: firstOther };
@@ -275,21 +295,29 @@ const LOOKALIKES: Record<string, string> = {
 /**
  * As 6 hipóteses para "ouve e escolhe": a letra certa, algumas parecidas e o resto ao acaso.
  * As parecidas só entram ao fim de algumas rondas (`tricky`), para não frustrar no início.
+ * Com sílabas nunca saem duas que soam igual (CE e SE): só de ouvir não se distinguem.
  */
 export function makeOptions(target: string, pool: readonly string[], n = 6, tricky = false, rnd: () => number = Math.random): string[] {
   const T = target.toUpperCase();
+  const syllables = T.length > 1;
   const picked = new Set<string>([T]);
+  const sounds = new Set<string>([soundOf(T)]);
+  const add = (c: string): void => {
+    if (sounds.has(soundOf(c))) return;
+    picked.add(c);
+    sounds.add(soundOf(c));
+  };
   if (tricky) {
-    for (const c of shuffle((LOOKALIKES[T] ?? '').split(''), rnd)) {
+    for (const c of shuffle(syllables ? similarSyllables(T) : (LOOKALIKES[T] ?? '').split(''), rnd)) {
       if (picked.size >= Math.ceil(n / 2)) break;
-      picked.add(c);
+      add(c);
     }
   }
   // Primeiro letras do conjunto em jogo, depois do alfabeto todo (as vogais só têm 5).
-  for (const source of [pool, LETTERS.map((l) => l.char)]) {
+  for (const source of [pool, (syllables ? SYLLABLES : LETTERS).map((l) => l.char)]) {
     for (const c of shuffle(source, rnd)) {
       if (picked.size >= n) break;
-      picked.add(c);
+      add(c);
     }
   }
   return shuffle([...picked], rnd);
@@ -297,9 +325,10 @@ export function makeOptions(target: string, pool: readonly string[], n = 6, tric
 
 export type LetterCase = 'upper' | 'lower' | 'mixed';
 
-/** Mostra a letra em maiúscula, minúscula ou as duas ("Bb"). */
+/** Mostra a letra em maiúscula, minúscula ou as duas ("Bb"); uma sílaba fica "PA", "pa" ou "Pa". */
 export function display(c: string, mode: LetterCase): string {
   if (mode === 'upper') return c.toUpperCase();
   if (mode === 'lower') return c.toLowerCase();
+  if (c.length > 1) return c[0].toUpperCase() + c.slice(1).toLowerCase();
   return c.toUpperCase() + c.toLowerCase();
 }

@@ -1,15 +1,19 @@
 import { Avatar, AVATAR_NAMES } from '../avatar';
 import { COLORS, applyColorVars, type PlayerColor } from '../colors';
 import { LETTER_SETS, byChar, display, judgeSpeech, letterIndex, makeOptions, makeRounds, pickWord, shuffle, spoken, type Example } from '../letters';
-import type { Settings, PlayerSetup } from '../settings';
+import { SYLLABLE_SETS } from '../syllables';
+import { playsSyllables, type Settings, type PlayerSetup } from '../settings';
 import { addSession, type LetterResult } from '../history';
-import { t } from '../i18n';
+import { gameStrings, type Strings } from '../i18n';
 import { sfx, vibrate } from '../audio';
 import { canListen, listen, speak, stopListening, stopSpeaking } from '../speech';
 import type { Fx } from '../fx';
 import { h, onPress, pulse } from './dom';
 import { ICONS } from './icons';
 import { letterChips } from './chips';
+
+/** Os textos da partida em curso: os das letras ou os das sílabas (escolhidos ao criar o ecrã). */
+let t: Strings = gameStrings(false);
 
 export interface GameCallbacks {
   onHome(): void;
@@ -47,11 +51,12 @@ const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 const PARTY = ['🌟', '🎉', '⭐', '✨', '🥳'];
 
-/** "Bola" → "<b>B</b>ola"; "Fox" (X) → "Fo<b>x</b>". */
+/** "Bola" → "<b>B</b>ola"; "Fox" (X) → "Fo<b>x</b>"; "Aranha" (NHA) → "Ara<b>nha</b>". */
 function boldLetter(word: string, char: string): string {
   const chars = [...word];
   const i = Math.max(0, letterIndex(word, char));
-  return `${chars.slice(0, i).join('')}<b>${chars[i]}</b>${chars.slice(i + 1).join('')}`;
+  const end = i + char.length;
+  return `${chars.slice(0, i).join('')}<b>${chars.slice(i, end).join('')}</b>${chars.slice(end).join('')}`;
 }
 
 export class GameScreen {
@@ -60,6 +65,8 @@ export class GameScreen {
   private readonly rounds: string[];
   private readonly race: boolean;
   private readonly turns: boolean;
+  /** Joga-se com sílabas ("PA", "CHA") em vez de letras. */
+  private readonly syllables: boolean;
   private readonly pool: readonly string[];
   private i = -1;
   private target = '';
@@ -112,10 +119,12 @@ export class GameScreen {
     this.race = s.mode === 'ouvir' && s.players === 2;
     this.turns = s.mode !== 'ouvir' && s.players === 2;
     this.manual = !canListen();
-    this.pool = LETTER_SETS[s.letterSet].chars;
+    this.syllables = playsSyllables(s);
+    t = gameStrings(this.syllables);
+    this.pool = this.syllables ? SYLLABLE_SETS[s.syllableSet].chars : LETTER_SETS[s.letterSet].chars;
     this.rounds = makeRounds(this.pool, this.turns ? s.rounds * 2 : s.rounds);
 
-    this.el = h('div', { class: `screen game mode-${s.mode} ${this.race ? 'race' : 'single'} ${this.turns ? 'turns' : ''}` });
+    this.el = h('div', { class: `screen game mode-${s.mode} ${this.race ? 'race' : 'single'} ${this.turns ? 'turns' : ''} ${this.syllables ? 'syllables' : ''}` });
     this.players = Array.from({ length: s.players }, (_, idx) => this.makePlayer(idx));
 
     // ---- barra de cima: sair, progresso, ouvir outra vez
@@ -774,7 +783,8 @@ export class GameScreen {
       at: Date.now(),
       mode: this.s.mode,
       lang: this.s.lang,
-      letterSet: this.s.letterSet,
+      content: this.syllables ? 'silabas' : 'letras',
+      letterSet: this.syllables ? this.s.syllableSet : this.s.letterSet,
       players: ps.map((p) => ({ avatar: p.setup.avatar, color: p.setup.color, score: p.score, letters: p.results })),
     });
 

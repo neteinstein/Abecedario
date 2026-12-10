@@ -1,10 +1,11 @@
 import { Avatar, AVATAR_COUNT, AVATAR_NAMES } from '../avatar';
 import { COLORS, applyColorVars } from '../colors';
 import { LETTERS, LETTER_SETS, byChar, spoken } from '../letters';
-import { CASES, ROUND_CHOICES, saveSettings, type Mode, type Settings } from '../settings';
+import { SYLLABLE_SETS } from '../syllables';
+import { CASES, ROUND_CHOICES, playsSyllables, saveSettings, type Content, type Mode, type Settings } from '../settings';
 import { isSoundEnabled, setSoundEnabled, sfx, unlockAudio } from '../audio';
 import { canListen, setVoiceEnabled, speak } from '../speech';
-import { LANGS, t } from '../i18n';
+import { LANGS, gameStrings, t } from '../i18n';
 import { h, pulse } from './dom';
 import { ICONS } from './icons';
 
@@ -23,15 +24,30 @@ interface SetupUi {
   swatches: HTMLButtonElement[];
 }
 
-const modes = (): { id: Mode; emoji: string; title: string; text: string }[] => [
-  { id: 'ambos', emoji: '🔀', title: t.modeBothTitle, text: t.modeBothText },
-  { id: 'ouvir', emoji: '👂', title: t.modePickTitle, text: t.modePickText },
-  { id: 'dizer', emoji: '🗣️', title: t.modeSayTitle, text: t.modeSayText },
+/** Os modos de jogo, com os textos das letras ou das sílabas. */
+const modes = (syllables = false): { id: Mode; emoji: string; title: string; text: string }[] => {
+  const tx = gameStrings(syllables);
+  return [
+    { id: 'ambos', emoji: '🔀', title: tx.modeBothTitle, text: tx.modeBothText },
+    { id: 'ouvir', emoji: '👂', title: tx.modePickTitle, text: tx.modePickText },
+    { id: 'dizer', emoji: '🗣️', title: tx.modeSayTitle, text: tx.modeSayText },
+  ];
+};
+
+const CONTENTS: { id: Content; emoji: string }[] = [
+  { id: 'letras', emoji: '🔤' },
+  { id: 'silabas', emoji: '🧩' },
 ];
 
 export class MenuScreen {
   readonly el: HTMLDivElement;
   private readonly modeBtns: HTMLButtonElement[];
+  private readonly contentBtns: HTMLButtonElement[];
+  private readonly syllableBtns: HTMLButtonElement[];
+  private readonly setsLabel: HTMLElement;
+  private readonly contentPanel: HTMLElement;
+  private readonly letterOpts: HTMLElement;
+  private readonly syllableOpts: HTMLElement;
   private readonly playerBtns: HTMLButtonElement[];
   private readonly setBtns: HTMLButtonElement[];
   private readonly caseBtns: HTMLButtonElement[];
@@ -79,6 +95,22 @@ export class MenuScreen {
       return b;
     });
     this.micNote = h('p', { class: 'note' });
+
+    // ---- letras ou sílabas (as sílabas só existem em português)
+    this.contentBtns = CONTENTS.map((c) => {
+      const b = h('button', { class: 'seg', html: `<span>${c.emoji}</span> ${t.contentNames[c.id]}` });
+      b.addEventListener('click', () => {
+        this.s.content = c.id;
+        this.changed(b);
+        if (c.id === 'silabas') void speak(SYLLABLE_SETS[this.s.syllableSet].chars.slice(0, 5).map((x) => spoken(byChar(x))).join(', '), 1.05);
+      });
+      return b;
+    });
+    this.contentPanel = h('section', { class: 'panel' },
+      h('div', { class: 'row-label', text: t.whatToPlay }),
+      h('div', { class: 'segs' }, ...this.contentBtns),
+    );
+    this.contentPanel.hidden = this.s.lang !== 'pt';
 
     const explore = h('button', { class: 'chip explore-btn', html: `<span class="chip-emoji">📖</span><span>${t.explore}</span>` });
     explore.addEventListener('click', () => {
@@ -133,6 +165,24 @@ export class MenuScreen {
       });
       return b;
     });
+    const tSyl = gameStrings(true);
+    this.syllableBtns = SYLLABLE_SETS.map((set, i) => {
+      const b = h('button', { class: 'opt' },
+        h('span', { class: 'opt-emoji', text: set.emoji }),
+        h('span', { class: 'opt-label', text: tSyl.sets[i] }),
+        h('span', { class: 'opt-hint', text: set.hint }),
+      );
+      b.addEventListener('click', () => {
+        this.s.syllableSet = i;
+        this.changed(b);
+        // Diz as primeiras sílabas do conjunto.
+        void speak(set.chars.slice(0, 5).map((c) => spoken(byChar(c))).join(', ') + '…', 1.05);
+      });
+      return b;
+    });
+    this.setsLabel = h('div', { class: 'row-label' });
+    this.letterOpts = h('div', { class: 'opts' }, ...this.setBtns);
+    this.syllableOpts = h('div', { class: 'opts' }, ...this.syllableBtns);
     this.caseBtns = CASES.map((c) => {
       const b = h('button', { class: 'seg seg-case', text: c.label, attrs: { 'aria-label': t.caseNames[c.id] } });
       b.addEventListener('click', () => {
@@ -182,6 +232,7 @@ export class MenuScreen {
         h('div', { class: 'tagline', text: t.tagline }),
       ),
       h('div', { class: 'segs langs', attrs: { role: 'group', 'aria-label': t.language } }, ...langBtns),
+      this.contentPanel,
       h('section', { class: 'panel' },
         h('div', { class: 'row-label', text: t.howToPlay }),
         h('div', { class: 'modes' }, ...this.modeBtns),
@@ -193,8 +244,9 @@ export class MenuScreen {
         h('div', { class: 'setups' }, ...this.setups.map((u) => u.root)),
       ),
       h('section', { class: 'panel' },
-        h('div', { class: 'row-label', text: t.whichLetters }),
-        h('div', { class: 'opts' }, ...this.setBtns),
+        this.setsLabel,
+        this.letterOpts,
+        this.syllableOpts,
         h('div', { class: 'two-cols' },
           h('div', {}, h('div', { class: 'row-label', text: t.letterCase }), h('div', { class: 'segs' }, ...this.caseBtns)),
           h('div', {}, this.roundsLabel, h('div', { class: 'segs' }, ...this.roundBtns)),
@@ -284,12 +336,25 @@ export class MenuScreen {
 
   private refresh(): void {
     const s = this.s;
-    this.modeBtns.forEach((b, i) => b.classList.toggle('selected', this.modes[i].id === s.mode));
+    // Com sílabas, os textos dizem "sílaba" onde diziam "letra" e os conjuntos são outros.
+    const syllables = playsSyllables(s);
+    const tx = gameStrings(syllables);
+    const modeTexts = modes(syllables);
+    this.modeBtns.forEach((b, i) => {
+      b.classList.toggle('selected', this.modes[i].id === s.mode);
+      b.querySelector('.mode-title')!.textContent = modeTexts[i].title;
+      b.querySelector('.mode-text')!.textContent = modeTexts[i].text;
+    });
+    this.contentBtns.forEach((b, i) => b.classList.toggle('selected', (CONTENTS[i].id === 'silabas') === syllables));
+    this.syllableBtns.forEach((b, i) => b.classList.toggle('selected', i === s.syllableSet));
+    this.setsLabel.textContent = tx.whichLetters;
+    this.letterOpts.hidden = syllables;
+    this.syllableOpts.hidden = !syllables;
     this.playerBtns.forEach((b, i) => b.classList.toggle('selected', i + 1 === s.players));
     this.setBtns.forEach((b, i) => b.classList.toggle('selected', i === s.letterSet));
     this.caseBtns.forEach((b, i) => b.classList.toggle('selected', CASES[i].id === s.letterCase));
     this.roundBtns.forEach((b, i) => b.classList.toggle('selected', ROUND_CHOICES[i] === s.rounds));
-    this.roundsLabel.textContent = s.players === 2 && s.mode !== 'ouvir' ? t.howManyEach : t.howMany;
+    this.roundsLabel.textContent = s.players === 2 && s.mode !== 'ouvir' ? tx.howManyEach : tx.howMany;
 
     this.setups.forEach((u, i) => {
       const setup = s.setups[i];
@@ -306,10 +371,10 @@ export class MenuScreen {
 
     let note = '';
     if (s.mode !== 'ouvir') {
-      if (!canListen()) note = t.noteNoMic;
-      else if (s.players === 2) note = s.mode === 'ambos' ? t.noteBothPairs : t.noteSayPairs;
-      else note = t.noteMic;
-    } else if (s.players === 2) note = t.notePickPairs;
+      if (!canListen()) note = tx.noteNoMic;
+      else if (s.players === 2) note = s.mode === 'ambos' ? tx.noteBothPairs : tx.noteSayPairs;
+      else note = tx.noteMic;
+    } else if (s.players === 2) note = tx.notePickPairs;
     this.micNote.textContent = note;
     this.micNote.hidden = !note;
 

@@ -1,5 +1,5 @@
 import { sfx } from '../audio';
-import { t } from '../i18n';
+import { gameStrings, t } from '../i18n';
 import { requestMicrophone } from '../microphone';
 import { h } from './dom';
 import { ICONS } from './icons';
@@ -19,7 +19,8 @@ export class MicScreen {
   private readonly card: HTMLDivElement;
   private asking = false;
 
-  constructor(private readonly cb: MicCallbacks) {
+  /** `syllables`: a partida é de sílabas (o pedido fala em sílabas e não em letras). */
+  constructor(private readonly cb: MicCallbacks, private readonly syllables = false) {
     this.el = h('div', { class: 'screen mic-screen' });
     this.card = h('div', { class: 'dialog-card mic-card', attrs: { role: 'alertdialog', 'aria-live': 'polite' } });
     this.el.append(h('div', { class: 'dialog' }, this.card));
@@ -29,7 +30,7 @@ export class MicScreen {
   async ask(): Promise<void> {
     if (this.asking) return;
     this.asking = true;
-    this.render('🎤', t.micAskTitle, t.micAsk);
+    this.render('🎤', t.micAskTitle, gameStrings(this.syllables).micAsk);
     const result = await requestMicrophone();
     this.asking = false;
     if (!this.el.isConnected) return;

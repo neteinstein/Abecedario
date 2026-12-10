@@ -1,9 +1,13 @@
 import { AVATAR_COUNT } from './avatar';
 import { COLORS } from './colors';
 import { LETTER_SETS, type Lang, type LetterCase } from './letters';
+import { SYLLABLE_SETS } from './syllables';
 
 /** 'ambos': cada ronda é umas vezes "ouve e escolhe", outras "diz a letra". */
 export type Mode = 'ambos' | 'ouvir' | 'dizer';
+
+/** Com o que se joga: as letras do abecedário ou as sílabas do 1.º ano (só em português). */
+export type Content = 'letras' | 'silabas';
 
 export interface PlayerSetup {
   avatar: number;
@@ -13,8 +17,11 @@ export interface PlayerSetup {
 export interface Settings {
   lang: Lang;
   mode: Mode;
+  content: Content;
   players: 1 | 2;
   letterSet: number;
+  /** O conjunto de sílabas escolhido (índice em `SYLLABLE_SETS`). */
+  syllableSet: number;
   letterCase: LetterCase;
   rounds: number;
   sound: boolean;
@@ -36,8 +43,11 @@ export function defaultSettings(): Settings {
     // Português é a língua principal; inglês e francês escolhem-se no menu.
     lang: 'pt',
     mode: 'ambos',
+    content: 'letras',
     players: 1,
     letterSet: LETTER_SETS.length - 1,
+    // As sílabas começam pelas primeiras consoantes que se aprendem (p, t, l, d, m, v).
+    syllableSet: 0,
     letterCase: 'upper',
     rounds: 10,
     sound: true,
@@ -59,8 +69,10 @@ export function parseSettings(raw: string | null): Settings {
     const o = JSON.parse(raw) as Partial<Settings>;
     if (o.lang === 'pt' || o.lang === 'en' || o.lang === 'fr') s.lang = o.lang;
     if (o.mode === 'dizer' || o.mode === 'ouvir' || o.mode === 'ambos') s.mode = o.mode;
+    if (o.content === 'letras' || o.content === 'silabas') s.content = o.content;
     if (o.players === 1 || o.players === 2) s.players = o.players;
     if (inRange(o.letterSet, LETTER_SETS.length)) s.letterSet = o.letterSet;
+    if (inRange(o.syllableSet, SYLLABLE_SETS.length)) s.syllableSet = o.syllableSet;
     if (CASES.some((c) => c.id === o.letterCase)) s.letterCase = o.letterCase!;
     if (typeof o.rounds === 'number' && ROUND_CHOICES.includes(o.rounds)) s.rounds = o.rounds;
     if (typeof o.sound === 'boolean') s.sound = o.sound;
@@ -76,6 +88,9 @@ export function parseSettings(raw: string | null): Settings {
   }
   return s;
 }
+
+/** A partida é de sílabas? Só há sílabas em português: noutra língua joga-se com letras. */
+export const playsSyllables = (s: Pick<Settings, 'content' | 'lang'>): boolean => s.content === 'silabas' && s.lang === 'pt';
 
 export function loadSettings(): Settings {
   try {

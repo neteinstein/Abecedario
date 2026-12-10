@@ -2324,3 +2324,29 @@ a {
   color: #fde047;
   text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
 }
+
+/* ---- sílabas: 2 ou 3 letras em cada mosaico e no cartão, por isso mais pequenas */
+.game.syllables .tile {
+  font-size: clamp(26px, 8vw, 52px);
+  letter-spacing: -0.02em;
+}
+
+.game.syllables.race .tile {
+  font-size: clamp(20px, 4.6vh, 40px);
+}
+
+.game.syllables .letter-card {
+  padding: 0 0.3em;
+  border-radius: 22%;
+  font-size: min(21vw, 14vh);
+}
+
+.game.syllables .reveal-letter {
+  font-size: 56px;
+}
+
+@media (max-height: 520px) {
+  .game.syllables .letter-card {
+    font-size: 13vh;
+  }
+}
